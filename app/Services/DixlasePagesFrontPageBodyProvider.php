@@ -180,6 +180,10 @@ final class DixlasePagesFrontPageBodyProvider implements FrontPageBodyProviderIn
                     'showHeading' => $context->showHeading,
                     // No wrapperClass: the theme has already opened its own
                     // container around the body.
+                    //
+                    // A theme's front page is a published surface, so defer
+                    // third-party embeds behind cookie consent here too.
+                    'gateEmbeds' => true,
                 ])->render(),
                 title: $title,
                 description: $description,

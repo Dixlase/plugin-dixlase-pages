@@ -40,6 +40,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     // hero. Defaulting to no chrome keeps the body a body: a caller that
     // forgets gets a plain article, not a second container nested in one.
     $wrapperClass ??= '';
+
+    // Third-party embeds in the body are deferred behind cookie consent only
+    // on the published surfaces (the page route and a theme's front-page
+    // body), which pass this flag. The admin preview renders this partial
+    // without it and stays ungated: its frame carries no consent activation
+    // script, so a gated embed there could never be activated.
+    $gateEmbeds ??= false;
 @endphp
 
 {{-- `.dixlase-page` is the hook a page's custom CSS is written against, so
@@ -69,31 +76,38 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                  it. --}}
             <div>
                 <div class="prose prose-lg dark:prose-invert max-w-none">
-                    @if($editorType === 'markdown')
-                        {{-- Markdown: rendered by core exactly as the preview renders it
-                             (javascript: links stripped, same heading normalisation).
-                             Raw HTML is escaped: editors below ADMIN write Markdown,
-                             and HTML authoring is reserved for ADMIN and above. --}}
-                        {!! shortcode_parse(app(\App\Services\ContentPreviewService::class)->render($content, \App\Enums\ContentEditorType::MARKDOWN, false)) !!}
-                    @elseif($editorType === 'html')
-                        {{-- HTML: output with shortcode processing --}}
-                        {!! shortcode_parse($content) !!}
-                    @else
-                        {{-- Other: escape and output.
+                    @php
+                        // Build the body HTML, then (on a published surface
+                        // only) defer its third-party embeds behind consent.
+                        // The arms are unchanged from before the gate:
+                        // - markdown: rendered by core exactly as the preview
+                        //   renders it (javascript: links stripped, same
+                        //   heading normalisation). Raw HTML is escaped:
+                        //   editors below ADMIN write Markdown, and HTML
+                        //   authoring is reserved for ADMIN and above.
+                        // - html: output with shortcode processing.
+                        // - other: escape and output. A 'blade' branch
+                        //   calling Blade::render($content) used to sit above
+                        //   this one; the admin preview action builds an
+                        //   unsaved page straight from request input,
+                        //   including editor_type, so that branch turned a
+                        //   POST body into executed PHP. The Blade editor is
+                        //   not offered by this version anyway -- the edit
+                        //   screen excludes it unconditionally -- so nothing
+                        //   legitimate reached it. Anything already stored
+                        //   with editor_type=blade now lands here and is
+                        //   escaped, which is the safe direction.
+                        $bodyHtml = match ($editorType) {
+                            'markdown' => shortcode_parse(app(\App\Services\ContentPreviewService::class)->render($content, \App\Enums\ContentEditorType::MARKDOWN, false)),
+                            'html' => shortcode_parse($content),
+                            default => nl2br(e($content)),
+                        };
 
-                             A 'blade' branch calling Blade::render($content)
-                             used to sit above this one. The admin preview
-                             action builds an unsaved page straight from
-                             request input, including editor_type, so that
-                             branch turned a POST body into executed PHP.
-                             The Blade editor is not offered by this version
-                             anyway -- the edit screen excludes it from the
-                             editor options unconditionally -- so nothing
-                             legitimate reached it. Anything already stored
-                             with editor_type=blade now lands here and is
-                             escaped, which is the safe direction. --}}
-                        {!! nl2br(e($content)) !!}
-                    @endif
+                        if ($gateEmbeds) {
+                            $bodyHtml = app(\Plugins\DixlasePages\App\Services\DixlasePagesEmbedConsentGate::class)->wrap($bodyHtml);
+                        }
+                    @endphp
+                    {!! $bodyHtml !!}
                 </div>
             </div>
         </article>
