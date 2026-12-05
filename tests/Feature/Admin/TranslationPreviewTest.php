@@ -153,9 +153,11 @@ class TranslationPreviewTest extends TestCase
             ->assertStatus(200);
 
         $fresh = DixlasePagesPage::find($page->id);
-        // Primary-locale (source) columns are untouched.
-        $this->assertSame('About us', $fresh->getOriginalValue('title'));
-        $this->assertSame('<p>Stored primary-locale content.</p>', $fresh->getOriginalValue('content'));
+        // Primary-locale (source) columns are untouched. getRawOriginal()
+        // reads straight from the attributes loaded at hydration, so it
+        // bypasses the TranslatableTrait / overlay / cast machinery.
+        $this->assertSame('About us', $fresh->getRawOriginal('title'));
+        $this->assertSame('<p>Stored primary-locale content.</p>', $fresh->getRawOriginal('content'));
     }
 
     public function test_an_empty_field_falls_back_to_the_primary_locale_value(): void
@@ -207,7 +209,7 @@ class TranslationPreviewTest extends TestCase
             ->assertStatus(422);
 
         // No side effect even on a rejected request.
-        $this->assertSame('About us', DixlasePagesPage::find($page->id)->getOriginalValue('title'));
+        $this->assertSame('About us', DixlasePagesPage::find($page->id)->getRawOriginal('title'));
     }
 
     public function test_an_unsupported_locale_is_rejected(): void
@@ -226,6 +228,6 @@ class TranslationPreviewTest extends TestCase
             ])
             ->assertStatus(422);
 
-        $this->assertSame('About us', DixlasePagesPage::find($page->id)->getOriginalValue('title'));
+        $this->assertSame('About us', DixlasePagesPage::find($page->id)->getRawOriginal('title'));
     }
 }
