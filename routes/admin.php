@@ -66,6 +66,14 @@ Route::prefix('pages')
         Route::get('/preview-frame', [DixlasePagesAdminPagesController::class, 'previewFrameNew'])->name('preview-frame-new');
         Route::post('/preview', [DixlasePagesAdminPagesController::class, 'preview'])->name('preview');
         Route::post('/preview-render', [DixlasePagesAdminPagesController::class, 'previewRender'])->name('preview-render');
+        // Translation editor's "Preview" endpoint: the translation editor
+        // POSTs `locale`, `translatable_type`, `translatable_id` and every
+        // `fields[*]` here as the FormData of the editor form. The handler
+        // primes a per-request overlay on the target page and renders the
+        // page view directly — nothing is written to the translations
+        // table. Wired from `multilingual_content.types[0].preview_route`
+        // in plugin.json.
+        Route::post('/translation-preview', [DixlasePagesAdminPagesController::class, 'translationPreview'])->name('translation-preview');
         Route::post('/', [DixlasePagesAdminPagesController::class, 'store'])->name('store');
         Route::get('/{page}', [DixlasePagesAdminPagesController::class, 'show'])->name('show');
         Route::get('/{page}/edit', [DixlasePagesAdminPagesController::class, 'edit'])->name('edit');

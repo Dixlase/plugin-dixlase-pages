@@ -120,6 +120,13 @@ return [
                     'access_roles' => MemberRole::EDITOR->value,
                     'view_roles' => MemberRole::EDITOR->value,
                 ],
+                // Translation editor's Preview button endpoint. Same
+                // role as `preview`: it primes a per-request overlay
+                // and renders the page view without touching storage.
+                'translation-preview' => [
+                    'access_roles' => MemberRole::EDITOR->value,
+                    'view_roles' => MemberRole::EDITOR->value,
+                ],
                 // Soft delete: the page goes to the trash and can be restored.
                 'destroy' => [
                     'access_roles' => MemberRole::EDITOR->value,
