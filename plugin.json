@@ -48,6 +48,7 @@
                 "key": "dixlase-pages:page",
                 "model": "Plugins\\DixlasePages\\App\\Models\\DixlasePagesPage",
                 "label_field": "title",
+                "preview_route": "dixlase-pages::admin.pages.translation-preview",
                 "fields": [
                     {
                         "name": "title",
