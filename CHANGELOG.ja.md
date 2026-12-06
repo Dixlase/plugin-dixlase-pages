@@ -5,6 +5,23 @@ Dixlase Pages プラグインの主要な変更はすべてこのファイルに
 フォーマットは [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) に準拠し、
 本プラグインはセマンティックバージョニングに従います。
 
+## [未リリース]
+
+### 追加
+
+- `dixlase-pages:page` 型の `multilingual_content` 型エントリに
+  `preview_route` (`dixlase-pages::admin.pages.translation-preview`) を
+  宣言しました。これにより、ページの翻訳編集画面で「プレビュー」
+  ボタンが表示されます。新しい POST エンドポイントは、送信された
+  `fields[*]` を対象ページにリクエスト限りのオーバーレイとして
+  適用し、送信された locale にアプリ locale を切り替えた上でページ
+  view を直接レンダリングします — translations テーブルには何も
+  書き込みません。レスポンスには `X-Robots-Tag: noindex, nofollow` と
+  `Cache-Control: no-store, private` を付けます。ページモデルには
+  `primePreviewOverlays(locale, fields)` と、`resolveMultilingualOverlay()`
+  の先頭でヒットする instance 単位のオーバーレイキャッシュを追加
+  しました (bound `TranslationResolver` に優先) (#136)。
+
 ## [0.4.4] — 2026-11-23
 
 ### 更新について

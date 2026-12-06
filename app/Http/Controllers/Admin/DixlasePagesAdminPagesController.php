@@ -154,6 +154,64 @@ class DixlasePagesAdminPagesController extends Controller
     }
 
     /**
+     * Translation editor's "Preview" endpoint: render the target page as
+     * the site would with the unsaved translation values the editor is
+     * currently showing. The translation editor POSTs `locale`,
+     * `translatable_type`, `translatable_id` and every `fields[*]` here
+     * as the FormData of its own editor form. The handler primes a
+     * per-request overlay on the loaded page (storage untouched) and
+     * returns the rendered page view directly — mirroring preview(),
+     * but on the stored page rather than on a synthetic one.
+     *
+     * Opt-in point: the route name is declared under this type's
+     * `multilingual_content.types[0].preview_route` in plugin.json, so
+     * the translation editor renders the Preview button only when this
+     * controller is reachable.
+     */
+    public function translationPreview(Request $request)
+    {
+        $validated = $request->validate([
+            'locale' => ['required', 'string', 'max:10'],
+            'translatable_type' => ['required', 'string', 'in:dixlase-pages:page'],
+            'translatable_id' => ['required', 'integer'],
+            'fields' => ['array'],
+            'fields.title' => ['nullable', 'string', 'max:255'],
+            'fields.content' => ['nullable', 'string'],
+            'fields.seo_description' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if (! LocaleHelper::isSupported($validated['locale'])) {
+            abort(422, 'Unsupported locale.');
+        }
+
+        $page = DixlasePagesPage::findOrFail($validated['translatable_id']);
+
+        $fields = (array) ($request->input('fields') ?? []);
+        $page->primePreviewOverlays($validated['locale'], $fields);
+
+        LocaleHelper::setLocale($validated['locale']);
+
+        $editorType = $page->editor_type?->slug() ?? 'html';
+        $content = $page->getContentByEditorType() ?? '';
+        $hasCustomCss = ! empty($page->custom_css);
+        $hasCustomJs = ! empty($page->custom_js);
+        $customAssetVersion = time();
+        $isPreview = true;
+
+        return response()->view('dixlase-pages::front.page', compact(
+            'page',
+            'editorType',
+            'content',
+            'hasCustomCss',
+            'hasCustomJs',
+            'customAssetVersion',
+            'isPreview',
+        ))
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
      * Preview frame for iframe (display page with theme layout)
      *
      * Loaded in iframe within the admin panel page edit screen.

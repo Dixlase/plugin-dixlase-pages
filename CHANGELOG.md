@@ -5,6 +5,24 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- The `dixlase-pages:page` type now declares a `preview_route`
+  (`dixlase-pages::admin.pages.translation-preview`) under its
+  `multilingual_content` type entry, so the translation editor's
+  "Preview" button renders for a page translation. The new POST
+  endpoint primes a per-request overlay on the loaded page from the
+  submitted `fields[*]`, sets the locale to the submitted one, and
+  renders the page view directly — nothing is written to the
+  translations table. The response carries `X-Robots-Tag: noindex,
+  nofollow` and `Cache-Control: no-store, private`. The page model
+  gains a `primePreviewOverlays(locale, fields)` method and a
+  per-instance overlay cache that short-circuits
+  `resolveMultilingualOverlay()` ahead of the bound
+  `TranslationResolver` (#136).
+
 ## [0.4.4] — 2026-11-23
 
 ### Upgrade notes

@@ -82,6 +82,17 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
     ];
 
     /**
+     * Per-instance, per-request overlay cache populated by
+     * primePreviewOverlays() for the translation editor's "Preview"
+     * endpoint. Keyed by "$locale|$field". When a value is present here,
+     * resolveMultilingualOverlay() returns it instead of asking the
+     * bound TranslationResolver. Nothing is written to storage.
+     *
+     * @var array<string, ?string>
+     */
+    private array $previewOverlays = [];
+
+    /**
      * Table name
      */
     protected $table = 'plg_dixlase_pages';
@@ -462,9 +473,15 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
      */
     public function getAttribute($key): mixed
     {
+        // The intervention is engaged when either a TranslationResolver
+        // is bound (the installed-multilingual case this override was
+        // originally written for) OR a preview overlay has been primed
+        // for this (field, locale) — the translation editor's Preview
+        // endpoint feeds overlays directly with no resolver installed,
+        // so the primed values must still shadow the raw column there.
         if (
             in_array($key, $this->translatable ?? [], true)
-            && App::bound(TranslationResolver::class)
+            && (App::bound(TranslationResolver::class) || $this->hasPreviewOverlayFor($key, App::getLocale()))
         ) {
             $overlay = $this->resolveMultilingualOverlay($key, App::getLocale());
             if ($overlay !== null && $overlay !== '') {
@@ -488,8 +505,8 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
      */
     public function getTranslation(string $field, ?string $locale = null, bool $fallback = true): mixed
     {
-        if (App::bound(TranslationResolver::class)) {
-            $locale = $locale ?? App::getLocale();
+        $locale = $locale ?? App::getLocale();
+        if (App::bound(TranslationResolver::class) || $this->hasPreviewOverlayFor($field, $locale)) {
             $overlay = $this->resolveMultilingualOverlay($field, $locale);
             if ($overlay !== null && $overlay !== '') {
                 return $overlay;
@@ -537,6 +554,17 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
      */
     private function resolveMultilingualOverlay(string $field, string $locale): ?string
     {
+        // Preview overlay primed by the translation editor's Preview
+        // endpoint takes precedence over the stored translation for the
+        // duration of the request. An entry whose value is null means
+        // "no translation" — the caller then falls through to the
+        // primary-locale read, matching the behaviour of a missing
+        // resolver translation.
+        $key = $locale.'|'.$field;
+        if (array_key_exists($key, $this->previewOverlays)) {
+            return $this->previewOverlays[$key];
+        }
+
         if (! App::bound(TranslationResolver::class)) {
             return null;
         }
@@ -545,6 +573,41 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
         $value = $resolver->resolve($this, $field, $locale);
 
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * Load a translation-editor "Preview" POST body's `fields[*]` into a
+     * per-instance, per-request overlay cache so the renderer picks it up
+     * without anything being written to the translations table. The
+     * controller calls this before rendering the page view for a POST to
+     * the preview route declared under `multilingual_content.types[].preview_route`.
+     *
+     * A non-string or empty value is stored as null, matching
+     * resolveMultilingualOverlay()'s "no translation" shape — the FILE
+     * branch of getContentByEditorType() then drops through to the file
+     * copy, and getAttribute() / getTranslation() drop through to the
+     * raw column.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    public function primePreviewOverlays(string $locale, array $fields): void
+    {
+        foreach ($fields as $field => $value) {
+            $key = $locale.'|'.$field;
+            $this->previewOverlays[$key] = is_string($value) && trim($value) !== '' ? $value : null;
+        }
+    }
+
+    /**
+     * Whether primePreviewOverlays() has set a value (including null —
+     * "no translation") for this (field, locale) on this instance. Used
+     * by the getAttribute() / getTranslation() overrides to engage the
+     * intervention path on a Preview request even without a bound
+     * TranslationResolver.
+     */
+    private function hasPreviewOverlayFor(string $field, string $locale): bool
+    {
+        return array_key_exists($locale.'|'.$field, $this->previewOverlays);
     }
 
     /**
