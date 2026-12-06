@@ -109,5 +109,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
          theme's front page renders the same body without them (#127). --}}
     @include('dixlase-pages::front._page-body', [
         'wrapperClass' => 'container mx-auto '.($signedIn ? 'pt-14' : 'pt-12').' px-6 sm:px-8 lg:px-12',
+        // Forwarded from the page route (true) and absent in the admin
+        // preview (default false), so only the published page gates embeds.
+        'gateEmbeds' => $gateEmbeds ?? false,
     ])
 @endsection

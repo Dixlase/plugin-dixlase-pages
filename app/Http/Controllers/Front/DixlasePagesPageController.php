@@ -66,7 +66,13 @@ class DixlasePagesPageController extends Controller
             abort(404);
         }
 
-        $response = response()->view('dixlase-pages::front.page', $rendered->toViewData());
+        // This is the published surface, so the body partial defers its
+        // third-party embeds behind cookie consent (the admin preview, which
+        // shares the same views, does not pass this and stays ungated).
+        $response = response()->view(
+            'dixlase-pages::front.page',
+            array_merge($rendered->toViewData(), ['gateEmbeds' => true]),
+        );
 
         // An unpublished page is served only to a signed-in member; a
         // shared cache must never keep it and hand it to a visitor.
