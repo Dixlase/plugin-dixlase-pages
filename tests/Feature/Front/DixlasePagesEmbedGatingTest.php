@@ -62,6 +62,11 @@ class DixlasePagesEmbedGatingTest extends TestCase
     /** A core YouTube embed as it appears in a rendered body (deterministic). */
     private const YOUTUBE = '<div class="dls-embed dls-embed-youtube" style="position:relative;width:100%;aspect-ratio:16 / 9"><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" title="A video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
 
+    /** A raw, author-pasted official X embed: a tweet blockquote + loader. */
+    private const TWEET = '<blockquote class="twitter-tweet"><a href="https://twitter.com/jack/status/20"></a></blockquote>';
+
+    private const X_LOADER = '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -200,5 +205,30 @@ class DixlasePagesEmbedGatingTest extends TestCase
 
         $this->assertStringContainsString('data-dxlc-embed="embed_youtube"', $body);
         $this->assertStringContainsString('<template data-dxlc-embed-content>', $body);
+    }
+
+    public function test_the_front_page_body_gates_a_raw_x_embed(): void
+    {
+        $this->bindProvider(true);
+
+        $page = DixlasePagesPage::factory()->published()->create([
+            'slug' => 'tweet',
+            'title' => 'Tweet',
+            'lang' => 'en',
+            'storage_type' => ContentStorageType::DATABASE,
+            'editor_type' => ContentEditorType::HTML,
+            'content' => '<p>intro</p>'.self::TWEET.self::X_LOADER,
+        ]);
+
+        $body = $this->renderFrontPageBody($page);
+
+        $this->assertStringContainsString('data-dxlc-embed="embed_x"', $body);
+        $this->assertStringContainsString('<template data-dxlc-embed-content>', $body);
+        // The loader is deferred inside the wrapper, not standalone: every
+        // widgets.js in the body is a wrapper's own copy.
+        $this->assertSame(
+            substr_count($body, 'data-dxlc-embed="embed_x"'),
+            substr_count($body, 'widgets.js'),
+        );
     }
 }
