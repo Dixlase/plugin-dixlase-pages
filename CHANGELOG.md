@@ -5,10 +5,22 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
-## [Unreleased]
+## [0.5.0] — 2026-12-06
+
+### Upgrade notes
+
+- 0.5.0 is a minor release named by the maintainer. Nothing breaks, but on a site where the
+  Dixlase Cookie banner is on, YouTube and X embeds in pages now wait for the visitor's consent.
+  Install Dixlase Cookie 0.2.0 or later first: the X embed needs its script re-run on consent.
 
 ### Added
 
+- YouTube embeds in a page body load only after the visitor allows the `embed_youtube`
+  category in the Cookie banner; until then a placeholder with a "Show content" button is shown
+  (#134). Without an active cookie-consent banner, embeds render as before.
+- X posts pasted into a page body (the official `twitter-tweet` blockquote with `widgets.js`)
+  are held back the same way until the visitor allows `embed_x` (#138). Showing them also needs
+  the X hosts in the site's CSP custom directives.
 - The `dixlase-pages:page` type now declares a `preview_route`
   (`dixlase-pages::admin.pages.translation-preview`) under its
   `multilingual_content` type entry, so the translation editor's

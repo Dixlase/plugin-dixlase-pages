@@ -5,10 +5,23 @@ Dixlase Pages プラグインの主要な変更はすべてこのファイルに
 フォーマットは [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) に準拠し、
 本プラグインはセマンティックバージョニングに従います。
 
-## [未リリース]
+## [0.5.0] — 2026-12-06
+
+### アップグレードの注意
+
+- 0.5.0 はメンテナが指定したマイナーリリースです。破壊的な変更はありませんが、Dixlase Cookie の
+  バナーが有効なサイトでは、固定ページの YouTube と X の埋め込みが訪問者の同意を待つようになります。
+  先に Dixlase Cookie 0.2.0 以降を入れてください。X の埋め込みは、同意したときにスクリプトを
+  実行し直す仕組みを使います。
 
 ### 追加
 
+- 本文の YouTube 埋め込みは、訪問者が Cookie バナーで `embed_youtube` を許可してから読み込むように
+  しました。それまでは「コンテンツを表示」ボタン付きのプレースホルダを表示します（#134）。Cookie の
+  同意バナーが有効でなければ、これまでどおり表示します。
+- 本文に貼られた X の投稿（公式の `twitter-tweet` の blockquote と `widgets.js`）も、訪問者が
+  `embed_x` を許可するまで同じように止めるようにしました（#138）。表示するには、サイトの CSP の
+  カスタムディレクティブに X のホストを加える必要もあります。
 - `dixlase-pages:page` 型の `multilingual_content` 型エントリに
   `preview_route` (`dixlase-pages::admin.pages.translation-preview`) を
   宣言しました。これにより、ページの翻訳編集画面で「プレビュー」
