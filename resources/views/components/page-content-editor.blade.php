@@ -57,6 +57,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'pageId' => null,
     // 編集モードフラグ
     'isEditMode' => false,
+    // The saved page's slug and parent ('' / null for a new page), and
+    // whether it is on the site now: the URL under the preview button
+    // offers its open link only while the form still names that address.
+    'savedSlug' => '',
+    'savedParentId' => null,
+    'pageVisible' => false,
     // ファイル保存時の表示用ベースパス
     'fileStorageBasePath' => '',
     // プレビューURL（別タブ）
@@ -92,8 +98,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 Layout:
 +----------------------------------+---+----------------------+
 | Main Content                     |[>]| Right Sidebar        |
-|  Editor Type (radio cards)       |   | Preview              |
-|  Content Editor                  |   | v Title and slug     |
+|  Title                           |   | Preview              |
+|  Editor Type (radio cards)       |   | Page URL             |
+|  Content Editor                  |   | > Slug and parent    |
 |                                  |   | > SEO                |
 |                                  |   | > Page information   |
 |                                  |   | > Revisions          |
@@ -115,6 +122,9 @@ Layout:
         'parentId' => old('parent_id', $parentValue),
         'parentPaths' => $parentPaths,
         'isEditMode' => (bool) $isEditMode,
+        'savedSlug' => (string) $savedSlug,
+        'savedParentId' => $savedParentId,
+        'visible' => (bool) $pageVisible,
         'fileStorageBasePath' => $fileStorageBasePath,
         'lang' => $langValue,
         'isSimpleMode' => (bool) $isSimpleMode,
@@ -124,6 +134,18 @@ Layout:
 <div x-data="pageEditor" data-page-editor-config="{{ json_encode($pageEditorConfig) }}">
 
         {{-- ===== Main Content Area ===== --}}
+
+        {{-- Title, at the top of the centre column as the blog's editor
+             places it (#142). pageEditor sends it to the live preview. --}}
+        <div class="mb-6">
+            <x-form-label for="title" :text="__('dixlase-pages::components/page-content-editor.title')" :required="true" />
+            @include('components::form-text', [
+                'name' => 'title',
+                'value' => $title,
+                'placeholder' => __('dixlase-pages::components/page-content-editor.title_placeholder'),
+            ])
+            @include('components::form-error', ['name' => 'title'])
+        </div>
 
         {{-- Core's shared content editor: editor type cards (create; the
              cards the form offers, already narrowed by mode and role), the
@@ -178,10 +200,66 @@ Layout:
             {{-- Preview in new tab --}}
             <x-content-editor.new-tab-preview :url="$previewUrl" />
 
+            {{-- The page's URL, for every page: where a page on the site is
+                 read, or where any other will be once published (#142).
+                 pageEditor follows the slug field and the parent page as
+                 they change. The open link is for a page on the site whose
+                 slug and parent are unchanged; any other URL answers 404
+                 until saved and published, and the preview button shows the
+                 page meanwhile. An empty slug is made from the title when
+                 saving, which the screen cannot predict. --}}
+            @php
+                $currentSlug = trim((string) old('slug', $slugValue));
+                $currentParentId = (string) old('parent_id', $parentValue);
+                $currentParentPath = $currentParentId !== '' ? ($parentPaths[$currentParentId] ?? '') : '';
+                $currentUrl = $currentSlug === ''
+                    ? ''
+                    : $slugBaseUrl.($currentParentPath !== '' ? $currentParentPath.'/' : '').$currentSlug;
+                $urlCanOpen = $pageVisible
+                    && $currentSlug === (string) $savedSlug
+                    && $currentParentId === (string) $savedParentId;
+            @endphp
+            <div class="mt-3" data-page-url>
+                <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    {{ __($pageVisible ? 'dixlase-pages::components/page-content-editor.public_url_label' : 'dixlase-pages::components/page-content-editor.planned_url_label') }}
+                </p>
+
+                {{-- The whole URL, wrapped where it has to be; the buttons stay at its top. --}}
+                <p class="mt-1 flex min-w-0 items-start gap-2 text-xs" x-show="hasUrl" @if ($currentUrl === '') x-cloak @endif>
+                    <span class="min-w-0 flex-1 break-all text-gray-600 dark:text-gray-400" x-text="pageUrl">{{ $currentUrl }}</span>
+                    {{-- Only a URL that can be opened is written as a link; the
+                         script sets it as the slug changes, while the link is hidden. --}}
+                    <a @if ($urlCanOpen) href="{{ $currentUrl }}" @endif :href="openUrl" target="_blank" rel="noopener"
+                       x-show="canOpenUrl" @if (! $urlCanOpen) x-cloak @endif
+                       class="shrink-0 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+                       title="{{ __('dixlase-pages::components/page-content-editor.public_url_open') }}"
+                       aria-label="{{ __('dixlase-pages::components/page-content-editor.public_url_open') }}">
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                    <button type="button"
+                            @click="copyPageUrl"
+                            class="shrink-0 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                            title="{{ __('dixlase-pages::components/page-content-editor.public_url_copy') }}"
+                            aria-label="{{ __('dixlase-pages::components/page-content-editor.public_url_copy') }}">
+                        <i x-show="!urlCopied" class="fas fa-copy" aria-hidden="true"></i>
+                        <i x-show="urlCopied" x-cloak class="fas fa-check text-green-600 dark:text-green-400" aria-hidden="true"></i>
+                        <span x-show="urlCopied" x-cloak class="sr-only" role="status">{{ __('dixlase-pages::components/page-content-editor.public_url_copied') }}</span>
+                    </button>
+                </p>
+
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="!hasUrl" @if ($currentUrl !== '') x-cloak @endif>
+                    {{ __($isSimpleMode && ! $isEditMode ? 'dixlase-pages::components/page-content-editor.slug_auto_generated' : 'dixlase-pages::components/page-content-editor.url_from_title') }}
+                </p>
+                <p class="mt-1 text-xs text-amber-700 dark:text-amber-300" x-show="urlChangesOnSave" @if (! ($pageVisible && $currentUrl !== '' && ! $urlCanOpen)) x-cloak @endif>
+                    {{ __('dixlase-pages::components/page-content-editor.url_changes_on_save') }}
+                </p>
+            </div>
+
             {{-- The rest opens and closes in core's content editor sections
-                 (#113), as the blog's editor does. Only "Title and slug"
-                 starts open; a section holding a validation error opens, and
-                 each viewer's choice is remembered. A closed section shows a
+                 (#113), as the blog's editor does. Only "Slug and parent
+                 page" starts open, and only on the create screen; a section
+                 holding a validation error opens, and each viewer's choice
+                 is remembered. A closed section shows a
                  summary next to its title. --}}
             @php
                 $publishSummary = $statusOptions[$statusValue] ?? $statusValue;
@@ -201,33 +279,16 @@ Layout:
                 ])->filter()->implode(' · ');
             @endphp
 
-            {{-- Title, slug and parent page --}}
+            {{-- Slug and parent page: both shape the page's URL --}}
             <x-content-editor.sidebar-section
-                :title="__('dixlase-pages::components/page-content-editor.title_slug_section')"
-                icon="fas fa-heading"
-                :open="true"
-                :summary="\Illuminate\Support\Str::limit((string) old('title', $title), 40)"
-                :errorFields="['title', 'slug', 'parent_id']"
-                rememberKey="dixlase-pages.page.title"
+                :title="__('dixlase-pages::components/page-content-editor.slug_section')"
+                icon="fas fa-link"
+                :open="! $isEditMode"
+                :summary="(string) old('slug', $slugValue)"
+                :errorFields="['slug', 'parent_id']"
+                rememberKey="dixlase-pages.page.slug"
             >
                 <div class="space-y-5">
-                    {{-- Title --}}
-                    <div>
-                        <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                            {{ __('dixlase-pages::components/page-content-editor.title') }}<x-form-required-badge />
-                        </label>
-                        @include('components::form-text', [
-                            'name' => 'title',
-                            'value' => $title,
-                            'placeholder' => __('dixlase-pages::components/page-content-editor.title_placeholder'),
-                        ])
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            <i class="fas fa-info-circle mr-1"></i>
-                            {{ __('dixlase-pages::components/page-content-editor.title_required_help') }}
-                        </p>
-                        @include('components::form-error', ['name' => 'title'])
-                    </div>
-
                     {{-- Slug --}}
                     @if($isSimpleMode && !$isEditMode)
                         {{-- Simple mode (new page): slug auto-generated from title --}}
@@ -252,23 +313,12 @@ Layout:
                             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                                 {{ __('dixlase-pages::components/page-content-editor.slug_help') }}
                             </p>
-                            {{-- URL Preview --}}
-                            <div class="mt-2 text-sm" x-show="slug" x-cloak>
-                                <span class="text-gray-500 dark:text-gray-400">{{ __('dixlase-pages::components/page-content-editor.slug_url_preview') }}:</span>
-                                @if ($isEditMode)
-                                    <a :href="pageUrl" target="_blank" rel="noopener noreferrer"
-                                       class="font-mono text-blue-600 dark:text-blue-400 break-all hover:underline"
-                                       x-text="pageUrl"></a>
-                                @else
-                                    <span class="font-mono text-blue-600 dark:text-blue-400 break-all" x-text="pageUrl"></span>
-                                @endif
-                            </div>
                             @include('components::form-error', ['name' => 'slug'])
                         </div>
                     @endif
 
                     {{-- Parent page (hierarchy). Kept with the slug because it shapes
-                         the URL preview right above it.
+                         the page's URL under the preview button.
                          The candidate list is built server-side and already excludes
                          the current page and its descendants (cycle prevention) plus
                          anything that would push the subtree past MAX_DEPTH. --}}
