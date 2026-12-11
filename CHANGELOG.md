@@ -5,6 +5,23 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.5.1] — 2026-12-11
+
+Version 0.5.1 is named by the maintainer; it collects #143.
+
+### Changed
+
+- The page editor follows the blog's post editor (#143, fixes #142). The title sits at the top of
+  the centre column; the first sidebar section is "Slug and parent page", open on the create
+  screen only.
+
+### Added
+
+- The page's URL is shown under the preview button for every page, with a copy button (#143). It
+  reads "Public URL" for a page on the site and "URL when published" for a new page, a draft or a
+  scheduled page, and follows the slug field and the parent page as they change. The open link is
+  offered only for a page on the site.
+
 ## [0.5.0] — 2026-12-06
 
 ### Upgrade notes
