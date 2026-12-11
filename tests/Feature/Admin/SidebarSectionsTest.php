@@ -59,14 +59,14 @@ class SidebarSectionsTest extends TestCase
         Route::getRoutes()->refreshNameLookups();
     }
 
-    public function test_only_title_and_slug_start_open_on_the_edit_screen(): void
+    public function test_every_section_starts_closed_on_the_edit_screen(): void
     {
         $this->withViewErrors([]);
 
         $html = $this->renderEditor(isEditMode: true);
 
         $this->assertSame([
-            'fas fa-heading' => true,
+            'fas fa-link' => false,
             'fas fa-circle-info' => false,
             'fas fa-clock-rotate-left' => false,
             'fas fa-calendar-check' => false,
@@ -81,7 +81,7 @@ class SidebarSectionsTest extends TestCase
         $html = $this->renderEditor(isEditMode: false);
 
         $this->assertSame([
-            'fas fa-heading' => true,
+            'fas fa-link' => true,
             'fas fa-circle-info' => false,
             'fas fa-calendar-check' => false,
         ], $this->sections($html));
@@ -110,6 +110,68 @@ class SidebarSectionsTest extends TestCase
         $this->assertStringContainsString('The publication date is required.', $html);
     }
 
+    public function test_the_title_sits_in_the_centre_column_above_the_body(): void
+    {
+        $this->withViewErrors([]);
+
+        $html = $this->renderEditor(isEditMode: true);
+
+        // Before the shared editor and the sidebar, not inside a section.
+        $title = strpos($html, 'name="title"');
+        $this->assertNotFalse($title);
+        $this->assertLessThan(strpos($html, 'x-data="contentEditorSidebarSection"'), $title);
+        $this->assertStringNotContainsString('fas fa-heading', $html);
+    }
+
+    public function test_a_public_page_names_its_url_with_an_open_link(): void
+    {
+        $this->withViewErrors([]);
+
+        $html = $this->renderEditor(
+            isEditMode: true,
+            statusValue: 'published',
+            slugValue: 'child',
+            parentValue: 3,
+            savedParentId: 3,
+            pageVisible: true,
+        );
+
+        $url = 'https://example.test/page/parent/child';
+        $this->assertStringContainsString('Public URL', $html);
+        $this->assertStringNotContainsString('URL when published', $html);
+        $this->assertMatchesRegularExpression('/data-page-url.*?>'.preg_quote($url, '/').'<\/span>/s', $html);
+        $this->assertStringContainsString('href="'.$url.'"', $html);
+        $this->assertStringContainsString('@click="copyPageUrl"', $html);
+    }
+
+    public function test_a_draft_names_the_url_it_will_be_published_at_without_a_link(): void
+    {
+        $this->withViewErrors([]);
+
+        $html = $this->renderEditor(isEditMode: true, slugValue: 'about');
+
+        $url = 'https://example.test/page/about';
+        $this->assertStringContainsString('URL when published', $html);
+        $this->assertStringNotContainsString('Public URL', $html);
+        $this->assertStringContainsString('>'.$url.'</span>', $html);
+        // Only a URL that answers is written as a link.
+        $this->assertStringNotContainsString('href="'.$url.'"', $html);
+        $this->assertStringContainsString('@click="copyPageUrl"', $html);
+    }
+
+    public function test_a_new_page_follows_the_slug_field(): void
+    {
+        $this->withViewErrors([]);
+
+        $html = $this->renderEditor(isEditMode: false, slugValue: '');
+
+        $this->assertStringContainsString('URL when published', $html);
+        $this->assertStringContainsString('x-text="pageUrl"', $html);
+        $this->assertStringContainsString('x-model="slug"', $html);
+        $this->assertStringContainsString('With no slug, one is made from the title when the page is saved.', $html);
+        $this->assertStringContainsString('&quot;slugBaseUrl&quot;:&quot;https:\/\/example.test\/page\/&quot;', $html);
+    }
+
     /**
      * Each section's icon, mapped to whether it starts open.
      *
@@ -132,16 +194,33 @@ class SidebarSectionsTest extends TestCase
         return $sections;
     }
 
-    private function renderEditor(bool $isEditMode, string $statusValue = 'draft'): string
-    {
+    private function renderEditor(
+        bool $isEditMode,
+        string $statusValue = 'draft',
+        string $slugValue = 'about',
+        ?int $parentValue = null,
+        ?int $savedParentId = null,
+        bool $pageVisible = false,
+    ): string {
         $pageId = $isEditMode ? 7 : null;
         $statusOptions = ['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled'];
         $storageOptions = ['database' => 'Database', 'file' => 'File'];
+        $slugBaseUrl = 'https://example.test/page/';
+        $parentOptions = [3 => 'Parent'];
+        $parentPaths = [3 => 'parent'];
+        $savedSlug = $isEditMode ? $slugValue : '';
 
         return (string) $this->blade(
             '<x-dixlase-pages::page-content-editor :isEditMode="$isEditMode" :pageId="$pageId"'
-            .' :statusValue="$statusValue" :statusOptions="$statusOptions" :storageOptions="$storageOptions" />',
-            compact('isEditMode', 'pageId', 'statusValue', 'statusOptions', 'storageOptions'),
+            .' :statusValue="$statusValue" :statusOptions="$statusOptions" :storageOptions="$storageOptions"'
+            .' :slugValue="$slugValue" :slugBaseUrl="$slugBaseUrl" :parentOptions="$parentOptions"'
+            .' :parentValue="$parentValue" :parentPaths="$parentPaths" :savedSlug="$savedSlug"'
+            .' :savedParentId="$savedParentId" :pageVisible="$pageVisible" />',
+            compact(
+                'isEditMode', 'pageId', 'statusValue', 'statusOptions', 'storageOptions', 'slugValue',
+                'slugBaseUrl', 'parentOptions', 'parentValue', 'parentPaths', 'savedSlug',
+                'savedParentId', 'pageVisible',
+            ),
         );
     }
 }
