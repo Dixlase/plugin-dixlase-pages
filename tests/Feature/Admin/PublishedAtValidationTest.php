@@ -82,7 +82,7 @@ class PublishedAtValidationTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertArrayHasKey('published_at', $validator->failed());
-        $this->assertArrayHasKey('After_or_equal', $validator->failed()['published_at']);
+        $this->assertArrayHasKey('AfterOrEqual', $validator->failed()['published_at']);
     }
 
     /**
