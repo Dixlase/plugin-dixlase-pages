@@ -101,7 +101,7 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             'content' => ['nullable', 'string'],
             'storage_type' => ['required', Rule::in(array_map(fn ($case) => $case->slug(), ContentStorageType::cases()))],
             'status' => ['required', Rule::in(array_map(fn ($case) => $case->slug(), ContentStatus::cases()))],
-            'published_at' => ['required_if:status,scheduled', 'nullable', 'date', 'after_or_equal:now'],
+            'published_at' => $this->publishedAtRules(),
             'custom_css' => ['nullable', 'string'],
             'custom_js' => ['nullable', 'string'],
             'lang' => ['required', 'string', 'max:10'],
@@ -110,6 +110,25 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             'seo_meta.description' => ['nullable', 'string', 'max:300'],
             'seo_meta.ogp_media_id' => ['nullable', 'integer', 'exists:media,id'],
         ];
+    }
+
+    /**
+     * Rules for published_at. Only a scheduled page's date comes from the
+     * member, so only that one is checked against the clock. For a published
+     * page prepareForValidation() sets it to now() itself, and checking that
+     * against a second reading of the clock refused the request whenever the
+     * second ticked over in between (#128).
+     *
+     * @return array<int, string>
+     */
+    private function publishedAtRules(): array
+    {
+        $rules = ['required_if:status,scheduled', 'nullable', 'date'];
+        if ($this->input('status') === ContentStatus::SCHEDULED->slug()) {
+            $rules[] = 'after_or_equal:now';
+        }
+
+        return $rules;
     }
 
     /**
