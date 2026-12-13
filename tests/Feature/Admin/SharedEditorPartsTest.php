@@ -33,7 +33,9 @@
 namespace Plugins\DixlasePages\Tests\Feature\Admin;
 
 use App\Contracts\TranslationResolver;
+use App\Enums\ContentEditorType;
 use App\Enums\ContentStatus;
+use App\Enums\ContentStorageType;
 use App\Enums\MemberRole;
 use App\Models\Member;
 use Illuminate\Database\Eloquent\Model;
@@ -113,7 +115,7 @@ class SharedEditorPartsTest extends TestCase
     public function test_a_page_published_without_a_date_goes_on_the_site_now(): void
     {
         $this->actingAs($this->admin, 'member')
-            ->post(route('dixlase-pages::admin.pages.store'), $this->form('published', '') + ['slug' => 'fresh', 'editor_type' => 'markdown'])
+            ->post(route('dixlase-pages::admin.pages.store'), ['slug' => 'fresh', 'editor_type' => 'markdown'] + $this->form('published', ''))
             ->assertSessionHasNoErrors();
 
         $page = DixlasePagesPage::where('slug', 'fresh')->firstOrFail();
@@ -129,8 +131,8 @@ class SharedEditorPartsTest extends TestCase
             'lang' => 'en',
             'title' => 'Imported',
             'content' => 'Body',
-            'storage_type' => 'database',
-            'editor_type' => 'markdown',
+            'storage_type' => ContentStorageType::DATABASE,
+            'editor_type' => ContentEditorType::MARKDOWN,
             'status' => ContentStatus::PUBLISHED,
         ]);
 
@@ -234,8 +236,8 @@ class SharedEditorPartsTest extends TestCase
             'lang' => $lang,
             'title' => 'About',
             'content' => 'Body',
-            'storage_type' => 'database',
-            'editor_type' => 'markdown',
+            'storage_type' => ContentStorageType::DATABASE,
+            'editor_type' => ContentEditorType::MARKDOWN,
             'status' => $status,
             'published_at' => $publishedAt,
         ]);
