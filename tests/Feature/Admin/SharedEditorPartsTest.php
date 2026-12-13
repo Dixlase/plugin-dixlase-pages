@@ -205,9 +205,12 @@ class SharedEditorPartsTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasErrors('lang');
         $this->assertSame('en', $page->fresh()->lang);
+    }
 
-        // The refused request's errors are flashed for the next one.
-        $this->flushSession();
+    public function test_a_confirmed_change_to_a_language_with_no_translation_is_saved(): void
+    {
+        $this->bindResolver();
+        $page = $this->page(ContentStatus::DRAFT, null, 'en');
 
         $this->actingAs($this->admin, 'member')
             ->patch(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja', 'confirm_lang_change' => '1'] + $this->form('draft', ''))
