@@ -229,7 +229,12 @@ class ScriptAuthoringPolicyTest extends TestCase
         $this->assertTrue($this->updateRequestFor($page)->authorize());
     }
 
-    public function test_an_editor_may_update_a_markdown_page_but_not_attach_scripts_or_move_it_to_files(): void
+    /**
+     * The storage method may change on a saved page in the advanced admin
+     * mode, as it may be chosen when creating one (#151); the scripts stay
+     * with the members who may author them.
+     */
+    public function test_an_editor_may_update_a_markdown_page_and_move_it_but_not_attach_scripts(): void
     {
         $page = DixlasePagesPage::factory()->create([
             'slug' => 'notes',
@@ -245,7 +250,7 @@ class ScriptAuthoringPolicyTest extends TestCase
 
         $this->assertNull($request->input('custom_js'));
         $this->assertNull($request->input('custom_css'));
-        $this->assertSame('database', $request->input('storage_type'));
+        $this->assertSame('file', $request->input('storage_type'));
     }
 
     public function test_a_blade_revision_cannot_be_restored(): void

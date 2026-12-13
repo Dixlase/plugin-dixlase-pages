@@ -223,10 +223,12 @@ class DixlasePagesUpdatePageRequest extends FormRequest
         if ($page instanceof DixlasePagesPage) {
             $this->keepCustomAssetsToTheirAuthors($page);
 
-            // Simple mode hides the file option: a database page stays in the
-            // database. (An existing file page keeps its choice.)
-            if (ScriptAuthoringPolicy::isSimpleMode() && $page->storage_type === ContentStorageType::DATABASE) {
-                $this->merge(['storage_type' => ContentStorageType::DATABASE->slug()]);
+            // The storage method can change on a saved page (the update
+            // action moves the body, CSS and JavaScript). Simple mode offers
+            // no choice, so there the page stays where it is, and so does a
+            // page whose form sends none.
+            if (ScriptAuthoringPolicy::isSimpleMode() || ! $this->filled('storage_type')) {
+                $this->merge(['storage_type' => $page->storage_type->slug()]);
             }
         }
 
@@ -235,12 +237,6 @@ class DixlasePagesUpdatePageRequest extends FormRequest
         if (empty($this->lang)) {
             $page = $this->route('page');
             $this->merge(['lang' => $page instanceof DixlasePagesPage && filled($page->lang) ? $page->lang : app()->getLocale()]);
-        }
-
-        // Save format is locked after creation: overwrite with existing page value during edit
-        $page = $this->route('page');
-        if ($page instanceof \Plugins\DixlasePages\App\Models\DixlasePagesPage && $page->exists) {
-            $this->merge(['storage_type' => $page->storage_type->slug()]);
         }
 
         $this->preparePageSettings();

@@ -331,10 +331,13 @@ Layout:
                                     <i class="{{ $pageInfoCard['icon'] ?? 'fas fa-file' }}" style="color: {{ $editorColors[$editorType] ?? 'gray' }}"></i>
                                     {{ $pageInfoCard['label'] ?? $editorType }}
                                 </span>
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
-                                    <i class="fas {{ $storageType === 'file' ? 'fa-file-code' : 'fa-database' }} text-gray-500 dark:text-gray-400"></i>
-                                    {{ $storageOptions[$storageType] ?? $storageType }}
-                                </span>
+                                {{-- Simple mode offers no storage choice; it shows where the page is --}}
+                                @if($isSimpleMode)
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                                        <i class="fas {{ $storageType === 'file' ? 'fa-file-code' : 'fa-database' }} text-gray-500 dark:text-gray-400"></i>
+                                        {{ $storageOptions[$storageType] ?? $storageType }}
+                                    </span>
+                                @endif
                             </div>
                             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('dixlase-pages::components/page-content-editor.meta_locked_help') }}
@@ -350,30 +353,16 @@ Layout:
                                 />
                             </div>
 
-                            {{-- In edit mode, send the storage method via hidden input --}}
-                            <input type="hidden" name="storage_type" value="{{ $storageType }}">
-
-                            {{-- Display info for file storage --}}
-                            @if($storageType === 'file')
-                                <div class="mt-3 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                                    <div class="flex items-start">
-                                        <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
-                                        <div class="flex-1">
-                                            <div class="font-medium text-blue-900 dark:text-blue-100 mb-2">
-                                                {{ __('common.content_storage.file_info_title') }}
-                                            </div>
-                                            <div class="text-sm text-blue-800 dark:text-blue-200 space-y-1">
-                                                <p>{{ __('common.content_storage.file_info_description') }}</p>
-                                                <p class="font-mono text-xs bg-white dark:bg-gray-800 p-2 rounded mt-2 break-all" x-text="filePath"></p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            {{-- Simple mode: the page stays where it is --}}
+                            @if($isSimpleMode)
+                                <input type="hidden" name="storage_type" value="{{ $storageType }}">
                             @endif
                         @endif
 
-                        {{-- Create: the save method is selectable (fixed in simple mode) --}}
-                        @if(! $isSimpleMode && ! $isEditMode)
+                        {{-- The storage method, on the create and the edit screen
+                             (advanced mode only). Saving a page with another
+                             method moves its body, CSS and JavaScript. --}}
+                        @if(! $isSimpleMode)
                             <div>
                                 @include('components::form-label', [
                                     'for' => 'storage_type',
@@ -383,7 +372,7 @@ Layout:
                                 <x-form-select
                                     name="storage_type"
                                     :options="$storageOptions"
-                                    :value="$storageType"
+                                    :value="old('storage_type', $storageType)"
                                     xModel="storageType"
                                 />
                                 <ul class="mt-2 space-y-1 text-sm text-gray-500 dark:text-gray-400">
@@ -391,25 +380,36 @@ Layout:
                                         <li><span class="font-medium text-gray-700 dark:text-gray-300">{{ $storageOptions[$value] }}</span> — {{ $description }}</li>
                                     @endforeach
                                 </ul>
-
-                                {{-- Display info for file storage --}}
-                                <div x-show="isFileStorage" x-cloak class="mt-3 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                                    <div class="flex items-start">
-                                        <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
-                                        <div class="flex-1">
-                                            <div class="font-medium text-blue-900 dark:text-blue-100 mb-2">
-                                                {{ __('common.content_storage.file_info_title') }}
-                                            </div>
-                                            <div class="text-sm text-blue-800 dark:text-blue-200 space-y-1">
-                                                <p>{{ __('common.content_storage.file_info_description') }}</p>
-                                                <p class="font-mono text-xs bg-white dark:bg-gray-800 p-2 rounded mt-2 break-all" x-text="filePath"></p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                                 @include('components::form-error', ['name' => 'storage_type'])
                             </div>
                         @endif
+
+                        {{-- The files a file-stored page keeps: the body, and the
+                             CSS and JavaScript its editor type carries --}}
+                        <div x-show="isFileStorage" x-cloak class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                            <div class="flex items-start">
+                                <i class="fas fa-info-circle text-blue-500 mt-1 mr-3"></i>
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                                        {{ __('common.content_storage.file_info_title') }}
+                                    </div>
+                                    <div class="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                                        <p>{{ __('common.content_storage.file_info_description') }}</p>
+                                        <p class="font-mono text-xs bg-white dark:bg-gray-800 p-2 rounded mt-2 break-all" x-text="filePath" data-page-file-path></p>
+                                        <p class="font-mono text-xs bg-white dark:bg-gray-800 p-2 rounded break-all" x-show="hasCssFile" data-page-css-path>
+                                            CSS: <span x-text="cssFilePath"></span>
+                                        </p>
+                                        <p class="font-mono text-xs bg-white dark:bg-gray-800 p-2 rounded break-all" x-show="hasJsFile" data-page-js-path>
+                                            JS: <span x-text="jsFilePath"></span>
+                                        </p>
+                                    </div>
+                                    <p class="mt-3 text-xs text-amber-800 dark:text-amber-200">
+                                        <i class="fas fa-triangle-exclamation mr-1"></i>
+                                        {{ __('components/content-editor.storage_file_warning') }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
 
                         {{-- The language the page is written in, while the site
                              serves more than one locale (the component renders

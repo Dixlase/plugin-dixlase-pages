@@ -71,6 +71,12 @@ document.addEventListener('alpine:init', () => {
                 }
             };
             window.addEventListener('editor-type-changed', this._onEditorType);
+
+            // The storage select sits in the sidebar; the shared editor
+            // carries the storage type in the form too, so it follows.
+            this.$watch('storageType', (value) => {
+                window.dispatchEvent(new CustomEvent('content-editor-set-storage', { detail: { storageType: value } }));
+            });
         },
 
         destroy() {
@@ -92,7 +98,7 @@ document.addEventListener('alpine:init', () => {
         },
 
         /**
-         * Path of the page's file when it is stored as a file.
+         * Path of the page's body file when it is stored as files.
          */
         get filePath() {
             if (!this.isFileStorage || !this.slug) {
@@ -106,6 +112,30 @@ document.addEventListener('alpine:init', () => {
             };
             const ext = extensions[this.editorType] || 'txt';
             return `${this.fileStorageBasePath}/${this.slug}.${ext}`;
+        },
+
+        /**
+         * Whether the page keeps a CSS file: HTML and Markdown pages carry
+         * their own CSS (ScriptAuthoringPolicy::carriesCustomCss()).
+         */
+        get hasCssFile() {
+            return this.filePath !== '' && (this.editorType === 'html' || this.editorType === 'markdown');
+        },
+
+        get cssFilePath() {
+            return this.hasCssFile ? `${this.fileStorageBasePath}/${this.slug}.css` : '';
+        },
+
+        /**
+         * Whether the page keeps a JavaScript file: only HTML pages carry
+         * their own JavaScript (ScriptAuthoringPolicy::carriesCustomJs()).
+         */
+        get hasJsFile() {
+            return this.filePath !== '' && this.editorType === 'html';
+        },
+
+        get jsFilePath() {
+            return this.hasJsFile ? `${this.fileStorageBasePath}/${this.slug}.js` : '';
         },
     }));
 });
