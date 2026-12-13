@@ -38,14 +38,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <article class="bg-white dark:bg-gray-800 shadow-lg rounded-lg overflow-hidden">
             {{-- Page header --}}
             <header class="px-8 sm:px-10 lg:px-12 pt-10 pb-14 border-b border-gray-200 dark:border-gray-700">
-                <h1 class="text-4xl font-bold text-gray-900 dark:text-white" id="preview-title-area">
+                <h1 class="text-4xl font-bold text-gray-900 dark:text-white" data-preview-title>
                     {{ $page->title }}
                 </h1>
             </header>
 
             {{-- Page content --}}
             <div class="px-8 sm:px-10 lg:px-12 py-10">
-                <div class="prose prose-lg dark:prose-invert max-w-none" id="preview-content-area">
+                <div class="prose prose-lg dark:prose-invert max-w-none" data-preview-content>
                     {!! $initialRenderedContent !!}
                 </div>
             </div>
@@ -71,48 +71,6 @@ iframe[src*="turnstile"] {
 @endpush
 
 @push('scripts')
-<script @cspNonce>
-/**
- * プレビューフレーム postMessage リスナー
- * 親ウィンドウ（管理画面エディタ）からのメッセージを受信し、コンテンツを更新する。
- */
-(function() {
-    var contentArea = document.getElementById('preview-content-area');
-    var titleArea = document.getElementById('preview-title-area');
-
-    window.addEventListener('message', function(event) {
-        if (event.origin !== window.location.origin) return;
-        if (!event.data || event.data.type !== 'dixlase-preview-update') return;
-
-        switch (event.data.action) {
-            case 'updateContent':
-                if (contentArea) {
-                    contentArea.innerHTML = event.data.html || '';
-                }
-                break;
-
-            case 'updateTitle':
-                if (titleArea) {
-                    titleArea.textContent = event.data.title || '';
-                }
-                break;
-
-            case 'updateCustomCss':
-                var styleEl = document.getElementById('preview-custom-css');
-                if (!styleEl) {
-                    styleEl = document.createElement('style');
-                    styleEl.id = 'preview-custom-css';
-                    document.head.appendChild(styleEl);
-                }
-                styleEl.textContent = event.data.css || '';
-                break;
-        }
-    });
-
-    // 親ウィンドウに準備完了を通知
-    if (window.parent !== window) {
-        window.parent.postMessage({ type: 'dixlase-preview-ready' }, window.location.origin);
-    }
-})();
-</script>
+{{-- Applies what the editor sends: the body, the title and the custom CSS --}}
+<x-content-editor.preview-frame-listener />
 @endpush

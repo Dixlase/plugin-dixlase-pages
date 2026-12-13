@@ -42,6 +42,8 @@ use App\Enums\ContentPublishMode;
 use App\Enums\ContentStatus;
 use App\Enums\ContentStorageType;
 use App\Services\Content\FileContentPublisher;
+use App\Services\Seo\ContentSeoMeta;
+use App\Traits\HasPublishWindow;
 use App\Traits\HasRevisions;
 use App\Traits\TranslatableTrait;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +62,7 @@ use Plugins\DixlasePages\App\Services\ScriptAuthoringPolicy;
  */
 class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, PublishesFileContent, Revisionable
 {
-    use HasFactory, HasRevisions, SoftDeletes, TranslatableTrait;
+    use HasFactory, HasPublishWindow, HasRevisions, SoftDeletes, TranslatableTrait;
 
     /**
      * Translatable fields. When a TranslationResolver is bound, it reads /
@@ -80,6 +82,16 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
         'title',
         'content',
     ];
+
+    /**
+     * Every field a translation can be kept in, as plugin.json's
+     * multilingual_content type declares them: the translatable columns
+     * and the SEO description, which the SEO plugin stores. Changing the
+     * page's source language moves the translations of all of them.
+     *
+     * @var list<string>
+     */
+    public const TRANSLATED_FIELDS = ['title', 'content', 'seo_description'];
 
     /**
      * Per-instance, per-request overlay cache populated by
@@ -149,6 +161,15 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
             }
         });
 
+        // A published page is on the site only with a publish date
+        // (HasPublishWindow). The editor always sends one; this covers any
+        // other path that publishes a page without it.
+        static::saving(function (self $page) {
+            if ($page->status === ContentStatus::PUBLISHED && $page->published_at === null) {
+                $page->published_at = now();
+            }
+        });
+
         // Promote children to top-level when a parent is removed (soft or
         // force). Without this, children's URLs would resolve to "parent
         // missing -> 404" because the resolver walks from the root by
@@ -162,10 +183,7 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
         // When force deleting a page, also cascade delete SEO meta information and content files (not deleted on SoftDeletes)
         static::forceDeleted(function (self $page) {
             // Delete SEO meta information
-            if (app()->has(SeoMetaProviderInterface::class)) {
-                app(SeoMetaProviderInterface::class)
-                    ->deleteMeta('dixlase-pages', (string) $page->id);
-            }
+            ContentSeoMeta::for('dixlase-pages')->delete($page->id);
 
             // When saved as file, also delete related files
             if ($page->storage_type === ContentStorageType::FILE) {
@@ -206,29 +224,23 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
     }
 
     /**
-     * Determine if published
+     * Whether the page is on the site now: published or scheduled, with a
+     * publish date that has passed (core's HasPublishWindow)
      */
     public function isPublished(): bool
     {
-        return match ($this->status) {
-            ContentStatus::PUBLISHED => true,
-            ContentStatus::SCHEDULED => $this->published_at && $this->published_at->isPast(),
-            ContentStatus::DRAFT => false,
-        };
+        return $this->isCurrentlyVisible();
     }
 
     /**
-     * Scope for public pages
+     * Scope for the pages on the site now; the query form of isPublished()
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
      */
-    public function scopePublished($query)
+    public function scopePublished(Builder $query): Builder
     {
-        return $query->where(function ($q) {
-            $q->where('status', ContentStatus::PUBLISHED->value)
-                ->orWhere(function ($sq) {
-                    $sq->where('status', ContentStatus::SCHEDULED->value)
-                        ->where('published_at', '<=', now());
-                });
-        });
+        return $this->scopeCurrentlyVisible($query);
     }
 
     /**

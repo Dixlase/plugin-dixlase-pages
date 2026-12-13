@@ -95,7 +95,7 @@ class SidebarSectionsTest extends TestCase
 
         $html = $this->renderEditor(isEditMode: true, statusValue: 'draft');
 
-        $this->assertMatchesRegularExpression('/Publish Settings<\/span>.*?>Draft<\/span>/s', $html);
+        $this->assertMatchesRegularExpression('/Publish settings<\/span>.*?>Draft<\/span>/s', $html);
     }
 
     public function test_a_section_holding_an_error_starts_open(): void
@@ -139,9 +139,11 @@ class SidebarSectionsTest extends TestCase
         $url = 'https://example.test/page/parent/child';
         $this->assertStringContainsString('Public URL', $html);
         $this->assertStringNotContainsString('URL when published', $html);
-        $this->assertMatchesRegularExpression('/data-page-url.*?>'.preg_quote($url, '/').'<\/span>/s', $html);
+        $this->assertMatchesRegularExpression('/x-data="contentPublicUrl".*?>'.preg_quote($url, '/').'<\/span>/s', $html);
         $this->assertStringContainsString('href="'.$url.'"', $html);
-        $this->assertStringContainsString('@click="copyPageUrl"', $html);
+        $this->assertStringContainsString('@click="copy"', $html);
+        // The parent select keeps the saved parent without a script.
+        $this->assertMatchesRegularExpression('/<option value="3"\s+selected/', $html);
     }
 
     public function test_a_draft_names_the_url_it_will_be_published_at_without_a_link(): void
@@ -156,7 +158,7 @@ class SidebarSectionsTest extends TestCase
         $this->assertStringContainsString('>'.$url.'</span>', $html);
         // Only a URL that answers is written as a link.
         $this->assertStringNotContainsString('href="'.$url.'"', $html);
-        $this->assertStringContainsString('@click="copyPageUrl"', $html);
+        $this->assertStringContainsString('@click="copy"', $html);
     }
 
     public function test_a_new_page_follows_the_slug_field(): void
@@ -166,10 +168,11 @@ class SidebarSectionsTest extends TestCase
         $html = $this->renderEditor(isEditMode: false, slugValue: '');
 
         $this->assertStringContainsString('URL when published', $html);
-        $this->assertStringContainsString('x-text="pageUrl"', $html);
-        $this->assertStringContainsString('x-model="slug"', $html);
-        $this->assertStringContainsString('With no slug, one is made from the title when the page is saved.', $html);
-        $this->assertStringContainsString('&quot;slugBaseUrl&quot;:&quot;https:\/\/example.test\/page\/&quot;', $html);
+        $this->assertStringContainsString('x-data="contentPublicUrl"', $html);
+        $this->assertStringContainsString('data-slug-input="slug"', $html);
+        $this->assertStringContainsString('data-prefix-input="parent_id"', $html);
+        $this->assertStringContainsString('data-template="https://example.test/page/dixlase-public-url-path"', $html);
+        $this->assertStringContainsString('With no slug, one is made from the title when you save.', $html);
     }
 
     /**
@@ -203,22 +206,21 @@ class SidebarSectionsTest extends TestCase
         bool $pageVisible = false,
     ): string {
         $pageId = $isEditMode ? 7 : null;
-        $statusOptions = ['draft' => 'Draft', 'published' => 'Published', 'scheduled' => 'Scheduled'];
         $storageOptions = ['database' => 'Database', 'file' => 'File'];
-        $slugBaseUrl = 'https://example.test/page/';
+        $publicUrlTemplate = 'https://example.test/page/dixlase-public-url-path';
         $parentOptions = [3 => 'Parent'];
         $parentPaths = [3 => 'parent'];
         $savedSlug = $isEditMode ? $slugValue : '';
 
         return (string) $this->blade(
             '<x-dixlase-pages::page-content-editor :isEditMode="$isEditMode" :pageId="$pageId"'
-            .' :statusValue="$statusValue" :statusOptions="$statusOptions" :storageOptions="$storageOptions"'
-            .' :slugValue="$slugValue" :slugBaseUrl="$slugBaseUrl" :parentOptions="$parentOptions"'
+            .' :statusValue="$statusValue" :storageOptions="$storageOptions"'
+            .' :slugValue="$slugValue" :publicUrlTemplate="$publicUrlTemplate" :parentOptions="$parentOptions"'
             .' :parentValue="$parentValue" :parentPaths="$parentPaths" :savedSlug="$savedSlug"'
             .' :savedParentId="$savedParentId" :pageVisible="$pageVisible" />',
             compact(
-                'isEditMode', 'pageId', 'statusValue', 'statusOptions', 'storageOptions', 'slugValue',
-                'slugBaseUrl', 'parentOptions', 'parentValue', 'parentPaths', 'savedSlug',
+                'isEditMode', 'pageId', 'statusValue', 'storageOptions', 'slugValue',
+                'publicUrlTemplate', 'parentOptions', 'parentValue', 'parentPaths', 'savedSlug',
                 'savedParentId', 'pageVisible',
             ),
         );
