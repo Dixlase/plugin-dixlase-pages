@@ -44,6 +44,7 @@ use App\Enums\ContentStorageType;
 use App\Enums\MemberRole;
 use App\Facades\SiteSettings;
 use App\Helpers\AdminHelper;
+use App\Helpers\DateTimeHelper;
 use App\Helpers\LocaleHelper;
 use App\Presenters\Admin\RevisionDiffPresenter;
 use App\Services\Content\FileContentPublisher;
@@ -134,7 +135,8 @@ class DixlasePagesAdminPagesController extends Controller
         // In preview, always treat as database and directly display the POSTed content
         $page->storage_type = ContentStorageType::DATABASE;
         $page->status = $request->input('status') ?: 'draft';
-        $page->published_at = $request->input('published_at') ?: null;
+        // The field holds the site's wall clock; the model holds UTC (#147).
+        $page->published_at = DateTimeHelper::fromInput($request->input('published_at'));
 
         // Prepare view variables (because @php blocks are prohibited)
         $editorType = $page->editor_type->slug() ?? 'html';
@@ -476,7 +478,10 @@ class DixlasePagesAdminPagesController extends Controller
 
         // Status value including old() (for Alpine.js initialization)
         $statusValue = old('status', $page->status->slug());
-        $publishedAtValue = old('published_at', $page->published_at ? $page->published_at->format('Y-m-d\TH:i') : '');
+        // Stored in UTC, shown in the site's display timezone (#147). old()
+        // holds the request's converted UTC value, so it goes through the
+        // same conversion.
+        $publishedAtValue = DateTimeHelper::forInput(old('published_at', $page->published_at)) ?? '';
 
         // Display base path for file save
         $fileStorageBasePath = 'storage/app/private/'.$this->contentService->getBasePath();

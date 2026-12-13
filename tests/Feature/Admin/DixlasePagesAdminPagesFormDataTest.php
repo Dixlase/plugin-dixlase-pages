@@ -380,10 +380,13 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
     }
 
     /**
-     * 公開日時が正しい形式で返されることを確認
+     * The publish date is returned for the datetime-local field, in the site's display timezone (#147).
      */
     public function test_published_at_value_formatted_correctly(): void
     {
+        // Stored in UTC, shown on the site's clock, nine hours ahead in Asia/Tokyo.
+        config(['app.display_timezone' => 'Asia/Tokyo']);
+        SiteSetting::setValue('display_timezone', 'Asia/Tokyo');
         $publishedAt = now()->startOfMinute();
         $page = DixlasePagesPage::factory()->create([
             'storage_type' => ContentStorageType::DATABASE,
@@ -395,7 +398,7 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
         $this->assertSame(
-            $publishedAt->format('Y-m-d\TH:i'),
+            $publishedAt->copy()->setTimezone('Asia/Tokyo')->format('Y-m-d\TH:i'),
             $result['publishedAtValue']
         );
     }

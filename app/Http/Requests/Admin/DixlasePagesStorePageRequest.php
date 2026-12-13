@@ -37,6 +37,7 @@ use App\Enums\ContentStatus;
 use App\Enums\ContentStorageType;
 use App\Enums\MemberRole;
 use App\Facades\SiteSettings;
+use App\Helpers\DateTimeHelper;
 use App\Rules\UniqueContentSlug;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -219,6 +220,18 @@ class DixlasePagesStorePageRequest extends FormRequest
         // Clear published_at if not date-specified
         if ($this->status !== ContentStatus::SCHEDULED->slug()) {
             $this->merge(['published_at' => null]);
+        }
+
+        // A scheduled date arrives as the wall clock of the site's display
+        // timezone (datetime-local sends no offset); store it in UTC, and
+        // compare that with the clock in after_or_equal:now (#147). A value
+        // that cannot be read is left as it came, so the date rule reports
+        // it instead of nullable dropping it.
+        if ($this->status === ContentStatus::SCHEDULED->slug()) {
+            $publishedAt = DateTimeHelper::fromInput($this->input('published_at'));
+            if ($publishedAt !== null) {
+                $this->merge(['published_at' => $publishedAt]);
+            }
         }
 
         // Set current time if status is public
