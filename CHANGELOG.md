@@ -5,6 +5,37 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.5.2] — 2026-12-13
+
+Version 0.5.2 is named by the maintainer; it collects every change since 0.5.1 (#146, #148, #150,
+#152). It requires core 0.3.2 or later.
+
+### Added
+
+- A saved page can change its storage method in the advanced admin mode. Saving moves the page
+  between the database and files; with file storage chosen, the CSS and JavaScript paths are shown
+  beside the body file. Simple mode keeps the page where it is (#152, fixes #151).
+
+### Changed
+
+- The page editor uses core's shared editor parts: the public-URL block (with the parent page's
+  path), the preview's title and frame listener, the publish-settings section and its date
+  handling, the SEO helper with the SEO plugin's editor section when it has one, and the
+  source-language field, so an existing page can change its language (#150, fixes #149).
+
+### Fixed
+
+- Publishing a page no longer fails now and then with "Published at must be a date in the future
+  or present" when no date was given. Only a scheduled date is checked against the clock (#146,
+  fixes #128).
+- The publish date is read and saved in the site's display timezone. On a site not on UTC, a
+  scheduled page used to go live at the wrong time (#148, fixes #147).
+
+### Upgrade notes
+
+- A scheduled date saved before this release was read as UTC. Open and save such a page again to
+  move it to the time the field shows (#148).
+
 ## [0.5.1] — 2026-12-11
 
 Version 0.5.1 is named by the maintainer; it collects #143.
