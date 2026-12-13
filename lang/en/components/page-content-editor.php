@@ -49,7 +49,7 @@ return [
     'advanced_editor_notice' => 'This page uses an advanced editor type. You can continue editing it, but new pages in Simple mode are limited to GUI and Markdown editors.',
     'slug_auto_generated' => 'The slug will be auto-generated from the title.',
     'meta_section' => 'Page Information',
-    'meta_locked_help' => 'The editor type and storage method can only be chosen when the page is created. To change them, create a new page.',
+    'meta_locked_help' => 'The editor type can only be chosen when the page is created. To change it, create a new page.',
     'revisions_section' => 'Revisions',
     'slug_section' => 'Slug and Parent Page',
     'revisions_button' => 'Revision History',

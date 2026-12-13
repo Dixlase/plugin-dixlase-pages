@@ -49,7 +49,7 @@ return [
     'advanced_editor_notice' => 'このページは上級者向けのエディタタイプを使用しています。引き続き編集できますが、簡単モードでの新規ページはGUIとMarkdownエディタのみに制限されます。',
     'slug_auto_generated' => 'スラッグはタイトルから自動生成されます。',
     'meta_section' => 'ページの情報',
-    'meta_locked_help' => 'エディタの種類と保存方法は、ページを作るときにだけ選べます。変えるときは、新しいページを作ってください。',
+    'meta_locked_help' => 'エディタの種類は、ページを作るときにだけ選べます。変えるときは、新しいページを作ってください。',
     'revisions_section' => 'リビジョン',
     'slug_section' => 'スラッグ・親ページ',
     'revisions_button' => 'リビジョン履歴',
