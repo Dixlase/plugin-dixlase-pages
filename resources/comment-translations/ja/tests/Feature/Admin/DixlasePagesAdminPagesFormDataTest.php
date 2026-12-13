@@ -32,15 +32,26 @@
 
 return [
     '/**
-     * The publish date is returned for the datetime-local field, in the site\'s display timezone (#147).
+     * The publish date is returned as stored (UTC); the publish settings
+     * section shows it in the site\'s display timezone (#147)
      */' => '/**
      * 公開日時が正しい形式で返されることを確認
+     */',
+    '/**
+     * On edit, langValue is the page\'s own language
+     */' => '/**
+     * 編集モードでも langValue は既存ページの値で言語オプションが露出することを確認。
+     * (UI 上で言語ピッカーを再表示する変更と対応)
      */',
 
     // ----- metadata (underscore-prefixed; ignored as translation entries) -----
     '_review_status' => [
         '/**
-     * The publish date is returned for the datetime-local field, in the site\'s display timezone (#147).
+     * The publish date is returned as stored (UTC); the publish settings
+     * section shows it in the site\'s display timezone (#147)
+     */' => 'human',
+        '/**
+     * On edit, langValue is the page\'s own language
      */' => 'human',
     ],
 ];

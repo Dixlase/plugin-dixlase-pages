@@ -35,19 +35,21 @@ namespace Plugins\DixlasePages\App\Http\Requests\Admin;
 use App\Enums\ContentEditorType;
 use App\Enums\ContentStatus;
 use App\Enums\ContentStorageType;
-use App\Enums\MemberRole;
-use App\Helpers\DateTimeHelper;
+use App\Http\Requests\Concerns\ValidatesSourceLanguageChange;
 use App\Rules\UniqueContentSlug;
 use App\Services\Content\FileContentPublisher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Plugins\DixlasePages\App\Http\Requests\Admin\Concerns\PreparesPageSettings;
 use Plugins\DixlasePages\App\Models\DixlasePagesPage;
-use Plugins\DixlasePages\App\Models\DixlasePagesPageSetting;
 use Plugins\DixlasePages\App\Services\ScriptAuthoringPolicy;
 
 class DixlasePagesUpdatePageRequest extends FormRequest
 {
+    use PreparesPageSettings;
+    use ValidatesSourceLanguageChange;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -102,34 +104,13 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             'content' => ['nullable', 'string'],
             'storage_type' => ['required', Rule::in(array_map(fn ($case) => $case->slug(), ContentStorageType::cases()))],
             'status' => ['required', Rule::in(array_map(fn ($case) => $case->slug(), ContentStatus::cases()))],
-            'published_at' => $this->publishedAtRules(),
             'custom_css' => ['nullable', 'string'],
             'custom_js' => ['nullable', 'string'],
             'lang' => ['required', 'string', 'max:10'],
-            // SEO meta (optional dependency, validation passes even if SEO plugin is disabled)
-            'seo_meta' => ['nullable', 'array'],
-            'seo_meta.description' => ['nullable', 'string', 'max:300'],
-            'seo_meta.ogp_media_id' => ['nullable', 'integer', 'exists:media,id'],
+            // Publish date and SEO meta (the SEO rules pass when the SEO
+            // plugin is off)
+            ...$this->pageSettingsRules(),
         ];
-    }
-
-    /**
-     * Rules for published_at. Only a scheduled page's date comes from the
-     * member, so only that one is checked against the clock. For a published
-     * page prepareForValidation() sets it to now() itself, and checking that
-     * against a second reading of the clock refused the request whenever the
-     * second ticked over in between (#128).
-     *
-     * @return array<int, string>
-     */
-    private function publishedAtRules(): array
-    {
-        $rules = ['required_if:status,scheduled', 'nullable', 'date'];
-        if ($this->input('status') === ContentStatus::SCHEDULED->slug()) {
-            $rules[] = 'after_or_equal:now';
-        }
-
-        return $rules;
     }
 
     /**
@@ -137,6 +118,14 @@ class DixlasePagesUpdatePageRequest extends FormRequest
      */
     public function withValidator($validator): void
     {
+        // Changing the language to one the page has no translation in
+        // leaves the old language with no text of its own, so it needs
+        // the editor's confirmation.
+        $page = $this->route('page');
+        if ($page instanceof DixlasePagesPage) {
+            $this->checkSourceLanguageChange($validator, $page, (string) $page->lang, DixlasePagesPage::TRANSLATED_FIELDS);
+        }
+
         $validator->after(function ($validator) {
             if (empty($this->title)) {
                 $validator->errors()->add('title', __('dixlase-pages::admin/pages/validation.title_required'));
@@ -241,33 +230,11 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             }
         }
 
-        // The parent_id <select> emits "" for the "Top-level page" option.
-        // Coerce that to null before validation so the `nullable|integer`
-        // rule chain skips cleanly and $validated['parent_id'] holds null
-        // (not ""), which the controller then passes straight to MySQL.
-        // Empty strings here would otherwise produce "set parent_id = "
-        // and trigger SQLSTATE 22007 on save.
-        if ($this->input('parent_id') === '') {
-            $this->merge(['parent_id' => null]);
-        }
-
-        // <x-media.picker /> (from DixlaseSEO's <x-seo::meta-fields />)
-        // submits 0 / "0" / "" when nothing is selected. The
-        // `exists:media,id` rule then refuses 0 as a valid id and the
-        // form rejects every save with "選択された seo meta.ogp media id は
-        // 無効です", even though the field is supposed to be optional.
-        // Normalise the "no selection" forms to null so the nullable
-        // chain skips exists cleanly.
-        $ogpId = $this->input('seo_meta.ogp_media_id');
-        if ($ogpId === '' || $ogpId === '0' || $ogpId === 0) {
-            $seoMeta = (array) $this->input('seo_meta', []);
-            $seoMeta['ogp_media_id'] = null;
-            $this->merge(['seo_meta' => $seoMeta]);
-        }
-
-        // If language is not specified, set the site settings language as default
+        // The language field is shown only while the site serves more than
+        // one locale; without it the page keeps the language it has.
         if (empty($this->lang)) {
-            $this->merge(['lang' => app()->getLocale()]);
+            $page = $this->route('page');
+            $this->merge(['lang' => $page instanceof DixlasePagesPage && filled($page->lang) ? $page->lang : app()->getLocale()]);
         }
 
         // Save format is locked after creation: overwrite with existing page value during edit
@@ -276,37 +243,7 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             $this->merge(['storage_type' => $page->storage_type->slug()]);
         }
 
-        // Public permission check: force status to draft for members without permission
-        $publishMinRole = (int) DixlasePagesPageSetting::getValue('publish_min_role', MemberRole::EDITOR->value);
-        $member = Auth::guard('member')->user();
-        if ($member && $member->role->value < $publishMinRole) {
-            $this->merge([
-                'status' => ContentStatus::DRAFT->slug(),
-                'published_at' => null,
-            ]);
-        }
-
-        // Clear published_at if not date-specified
-        if ($this->status !== ContentStatus::SCHEDULED->slug()) {
-            $this->merge(['published_at' => null]);
-        }
-
-        // A scheduled date arrives as the wall clock of the site's display
-        // timezone (datetime-local sends no offset); store it in UTC, and
-        // compare that with the clock in after_or_equal:now (#147). A value
-        // that cannot be read is left as it came, so the date rule reports
-        // it instead of nullable dropping it.
-        if ($this->status === ContentStatus::SCHEDULED->slug()) {
-            $publishedAt = DateTimeHelper::fromInput($this->input('published_at'));
-            if ($publishedAt !== null) {
-                $this->merge(['published_at' => $publishedAt]);
-            }
-        }
-
-        // Set current time if status is public
-        if ($this->status === ContentStatus::PUBLISHED->slug()) {
-            $this->merge(['published_at' => now()]);
-        }
+        $this->preparePageSettings();
     }
 
     /**
@@ -320,9 +257,7 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             'slug.regex' => __('dixlase-pages::admin/pages/validation.slug_format'),
             'content.required' => __('dixlase-pages::admin/pages/validation.content_required'),
             'status.required' => __('dixlase-pages::admin/pages/validation.status_required'),
-            'published_at.date' => __('dixlase-pages::admin/pages/validation.published_at_date'),
-            'published_at.required_if' => __('dixlase-pages::admin/pages/validation.published_at_required'),
-            'published_at.after_or_equal' => __('dixlase-pages::admin/pages/validation.published_at_future'),
+            ...$this->pageSettingsMessages(),
         ];
     }
 }

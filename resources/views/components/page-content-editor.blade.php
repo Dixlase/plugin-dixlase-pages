@@ -33,8 +33,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'parentOptions' => [],
     // 現在選択中の親ページ id (null = トップレベル)
     'parentValue' => null,
-    // 親 id → 公開 URL パス (id => "ancestor-slug/.../parent-slug")
-    // URL プレビューが親階層を含めるために使う。
+    // Parent id => URL path ("ancestor-slug/.../parent-slug"), for the
+    // page's URL under the preview button
     'parentPaths' => [],
     // タイトル
     'title' => '',
@@ -48,11 +48,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'storageDescriptions' => [],
     // スラッグ
     'slugValue' => '',
-    'slugBaseUrl' => '',
-    // ステータス
+    // The page's front URL with publicUrlPlaceholder in place of its path
+    'publicUrlTemplate' => '',
+    'publicUrlPlaceholder' => 'dixlase-public-url-path',
+    // Status and publish date (the stored UTC value, or old() input)
     'statusValue' => 'draft',
-    'statusOptions' => [],
-    'publishedAtValue' => '',
+    'publishedAtValue' => null,
+    // Whether the member may publish; drafts only otherwise
+    'canPublish' => true,
     // ページID（API用）
     'pageId' => null,
     // 編集モードフラグ
@@ -74,8 +77,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     // カスタムCSS/JS
     'customCss' => '',
     'customJs' => '',
-    // 言語オプション
-    'languageOptions' => [],
+    // The page (null on create) and its language, for the source-language
+    // field
+    'page' => null,
     'langValue' => '',
     // Whether the multilingual plugin is active; toggles language UI visibility.
     'multilingualEnabled' => false,
@@ -115,18 +119,9 @@ Layout:
         'storageType' => old('storage_type', $storageType),
         'editorType' => old('editor_type', $editorType),
         'identifier' => $identifier,
-        'status' => $statusValue,
         'slug' => old('slug', $slugValue),
-        'publishedAt' => $publishedAtValue,
-        'slugBaseUrl' => $slugBaseUrl,
-        'parentId' => old('parent_id', $parentValue),
-        'parentPaths' => $parentPaths,
         'isEditMode' => (bool) $isEditMode,
-        'savedSlug' => (string) $savedSlug,
-        'savedParentId' => $savedParentId,
-        'visible' => (bool) $pageVisible,
         'fileStorageBasePath' => $fileStorageBasePath,
-        'lang' => $langValue,
         'isSimpleMode' => (bool) $isSimpleMode,
         'isAdvancedEditor' => (bool) $isAdvancedEditor,
     ];
@@ -136,7 +131,8 @@ Layout:
         {{-- ===== Main Content Area ===== --}}
 
         {{-- Title, at the top of the centre column as the blog's editor
-             places it (#142). pageEditor sends it to the live preview. --}}
+             places it (#142). The content editor sends it to the live
+             preview (titleField). --}}
         <div class="mb-6">
             <x-form-label for="title" :text="__('dixlase-pages::components/page-content-editor.title')" :required="true" />
             @include('components::form-text', [
@@ -170,6 +166,7 @@ Layout:
             :previewFrameUrl="$previewFrameUrl"
             :previewUrl="$previewRenderUrl"
             previewRender="server"
+            titleField="title"
             :assetTabs="! $isSimpleMode"
             :markdownCss="$markdownCss"
             :customCss="old('custom_css', $customCss)"
@@ -201,59 +198,22 @@ Layout:
             <x-content-editor.new-tab-preview :url="$previewUrl" />
 
             {{-- The page's URL, for every page: where a page on the site is
-                 read, or where any other will be once published (#142).
-                 pageEditor follows the slug field and the parent page as
-                 they change. The open link is for a page on the site whose
-                 slug and parent are unchanged; any other URL answers 404
-                 until saved and published, and the preview button shows the
-                 page meanwhile. An empty slug is made from the title when
-                 saving, which the screen cannot predict. --}}
-            @php
-                $currentSlug = trim((string) old('slug', $slugValue));
-                $currentParentId = (string) old('parent_id', $parentValue);
-                $currentParentPath = $currentParentId !== '' ? ($parentPaths[$currentParentId] ?? '') : '';
-                $currentUrl = $currentSlug === ''
-                    ? ''
-                    : $slugBaseUrl.($currentParentPath !== '' ? $currentParentPath.'/' : '').$currentSlug;
-                $urlCanOpen = $pageVisible
-                    && $currentSlug === (string) $savedSlug
-                    && $currentParentId === (string) $savedParentId;
-            @endphp
-            <div class="mt-3" data-page-url>
-                <p class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                    {{ __($pageVisible ? 'dixlase-pages::components/page-content-editor.public_url_label' : 'dixlase-pages::components/page-content-editor.planned_url_label') }}
-                </p>
-
-                {{-- The whole URL, wrapped where it has to be; the buttons stay at its top. --}}
-                <p class="mt-1 flex min-w-0 items-start gap-2 text-xs" x-show="hasUrl" @if ($currentUrl === '') x-cloak @endif>
-                    <span class="min-w-0 flex-1 break-all text-gray-600 dark:text-gray-400" x-text="pageUrl">{{ $currentUrl }}</span>
-                    {{-- Only a URL that can be opened is written as a link; the
-                         script sets it as the slug changes, while the link is hidden. --}}
-                    <a @if ($urlCanOpen) href="{{ $currentUrl }}" @endif :href="openUrl" target="_blank" rel="noopener"
-                       x-show="canOpenUrl" @if (! $urlCanOpen) x-cloak @endif
-                       class="shrink-0 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                       title="{{ __('dixlase-pages::components/page-content-editor.public_url_open') }}"
-                       aria-label="{{ __('dixlase-pages::components/page-content-editor.public_url_open') }}">
-                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                    </a>
-                    <button type="button"
-                            @click="copyPageUrl"
-                            class="shrink-0 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-                            title="{{ __('dixlase-pages::components/page-content-editor.public_url_copy') }}"
-                            aria-label="{{ __('dixlase-pages::components/page-content-editor.public_url_copy') }}">
-                        <i x-show="!urlCopied" class="fas fa-copy" aria-hidden="true"></i>
-                        <i x-show="urlCopied" x-cloak class="fas fa-check text-green-600 dark:text-green-400" aria-hidden="true"></i>
-                        <span x-show="urlCopied" x-cloak class="sr-only" role="status">{{ __('dixlase-pages::components/page-content-editor.public_url_copied') }}</span>
-                    </button>
-                </p>
-
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" x-show="!hasUrl" @if ($currentUrl !== '') x-cloak @endif>
-                    {{ __($isSimpleMode && ! $isEditMode ? 'dixlase-pages::components/page-content-editor.slug_auto_generated' : 'dixlase-pages::components/page-content-editor.url_from_title') }}
-                </p>
-                <p class="mt-1 text-xs text-amber-700 dark:text-amber-300" x-show="urlChangesOnSave" @if (! ($pageVisible && $currentUrl !== '' && ! $urlCanOpen)) x-cloak @endif>
-                    {{ __('dixlase-pages::components/page-content-editor.url_changes_on_save') }}
-                </p>
-            </div>
+                 read, or where any other will be once published (#142). It
+                 follows the slug field and the parent page as they change;
+                 an empty slug is made from the title when saving. --}}
+            <x-content-editor.public-url
+                :template="$publicUrlTemplate"
+                :placeholder="$publicUrlPlaceholder"
+                slugInput="slug"
+                :slug="old('slug', $slugValue)"
+                :savedSlug="(string) $savedSlug"
+                :visible="(bool) $pageVisible"
+                prefixInput="parent_id"
+                :prefixes="$parentPaths"
+                :prefix="(string) old('parent_id', $parentValue)"
+                :savedPrefix="(string) $savedParentId"
+                :emptyNote="$isSimpleMode && ! $isEditMode ? __('dixlase-pages::components/page-content-editor.slug_auto_generated') : null"
+            />
 
             {{-- The rest opens and closes in core's content editor sections
                  (#113), as the blog's editor does. Only "Slug and parent
@@ -262,19 +222,10 @@ Layout:
                  is remembered. A closed section shows a
                  summary next to its title. --}}
             @php
-                $publishSummary = $statusOptions[$statusValue] ?? $statusValue;
-                if ($statusValue === 'scheduled' && filled($publishedAtValue)) {
-                    $publishSummary = __('dixlase-pages::components/page-content-editor.summary_scheduled', [
-                        'date' => str_replace('T', ' ', (string) $publishedAtValue),
-                    ]);
-                }
-                $seoSummary = filled(old('seo_meta.description', $seoMeta?->description ?? null))
-                    ? __('dixlase-pages::components/page-content-editor.summary_set')
-                    : __('dixlase-pages::components/page-content-editor.summary_none');
                 $pageInfoCard = collect($editorCardOptions)->firstWhere('value', $editorType);
                 $pageInfoSummary = collect([
                     $isEditMode ? ($pageInfoCard['label'] ?? null) : null,
-                    $multilingualEnabled ? ($languageOptions[$langValue] ?? null) : null,
+                    $multilingualEnabled && filled($langValue) ? \App\Helpers\LocaleHelper::getLocaleName((string) $langValue, false) : null,
                     $isSimpleMode ? null : ($storageOptions[$storageType] ?? null),
                 ])->filter()->implode(' · ');
             @endphp
@@ -329,12 +280,11 @@ Layout:
                         <select
                             id="parent_id"
                             name="parent_id"
-                            x-model="parentId"
                             class="block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500"
                         >
                             <option value="">{{ __('dixlase-pages::admin/pages/form.parent_id_top_level') }}</option>
                             @foreach($parentOptions as $optionId => $optionLabel)
-                                <option value="{{ $optionId }}">{{ $optionLabel }}</option>
+                                <option value="{{ $optionId }}" @selected((string) $optionId === (string) $parentValue)>{{ $optionLabel }}</option>
                             @endforeach
                         </select>
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -345,25 +295,18 @@ Layout:
                 </div>
             </x-content-editor.sidebar-section>
 
-            {{-- SEO meta settings (shown only when the SEO plugin is enabled and declares seo-meta) --}}
-            {{-- <x-dynamic-component> resolves components at runtime, so it's safe even when the SEO plugin is disabled --}}
-            @if($seoMetaEnabled)
-                <x-content-editor.sidebar-section
-                    :title="__('dixlase-pages::components/page-content-editor.seo_section')"
-                    icon="fas fa-magnifying-glass"
-                    :summary="$seoSummary"
-                    :errorFields="['seo_meta', 'seo_meta.*']"
+            {{-- SEO meta, while the SEO plugin is on for pages. The section is
+                 the SEO plugin's own; <x-dynamic-component> resolves it at
+                 runtime, so this view compiles without that plugin, and an
+                 SEO plugin too old to have it shows no section (saving then
+                 leaves the stored meta alone). --}}
+            @if($seoMetaEnabled && view()->exists('dixlase-seo::components.editor-section'))
+                <x-dynamic-component
+                    component="dixlase-seo::editor-section"
+                    :seoMeta="$seoMeta"
+                    :seoOgpMedia="$seoOgpMedia"
                     rememberKey="dixlase-pages.page.seo"
-                >
-                    <div class="space-y-5">
-                        <x-dynamic-component
-                            component="dixlase-seo::meta-fields"
-                            :description="$seoMeta?->description"
-                            :ogpMediaId="$seoMeta?->ogpMediaId"
-                            :ogpMedia="$seoOgpMedia"
-                        />
-                    </div>
-                </x-content-editor.sidebar-section>
+                />
             @endif
 
             {{-- Simple mode: save format is fixed via hidden input --}}
@@ -388,12 +331,6 @@ Layout:
                                     <i class="{{ $pageInfoCard['icon'] ?? 'fas fa-file' }}" style="color: {{ $editorColors[$editorType] ?? 'gray' }}"></i>
                                     {{ $pageInfoCard['label'] ?? $editorType }}
                                 </span>
-                                @if($multilingualEnabled)
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
-                                        <i class="fas fa-globe"></i>
-                                        {{ $languageOptions[$langValue] ?? $langValue }}
-                                    </span>
-                                @endif
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                                     <i class="fas {{ $storageType === 'file' ? 'fa-file-code' : 'fa-database' }} text-gray-500 dark:text-gray-400"></i>
                                     {{ $storageOptions[$storageType] ?? $storageType }}
@@ -413,9 +350,8 @@ Layout:
                                 />
                             </div>
 
-                            {{-- In edit mode, send meta info via hidden input --}}
+                            {{-- In edit mode, send the storage method via hidden input --}}
                             <input type="hidden" name="storage_type" value="{{ $storageType }}">
-                            <input type="hidden" name="lang" value="{{ $langValue }}">
 
                             {{-- Display info for file storage --}}
                             @if($storageType === 'file')
@@ -475,33 +411,18 @@ Layout:
                             </div>
                         @endif
 
-                        {{-- Language selection --}}
-                        {{-- Hidden when the multilingual plugin is inactive: the site only --}}
-                        {{-- has one language so the picker would be misleading. The store --}}
-                        {{-- request fills `lang` from the site default in that case. --}}
-                        @if($multilingualEnabled)
-                            <div>
-                                @include('components::form-label', [
-                                    'for' => 'lang',
-                                    'text' => __('dixlase-pages::components/page-content-editor.lang'),
-                                ])
-
-                                <x-form-select
-                                    name="lang"
-                                    :options="$languageOptions"
-                                    :value="$langValue"
-                                    xModel="lang"
-                                />
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                    @if($isEditMode)
-                                        {{ __('dixlase-pages::components/page-content-editor.lang_edit_help') }}
-                                    @else
-                                        {{ __('dixlase-pages::components/page-content-editor.lang_help') }}
-                                    @endif
-                                </p>
-                                @include('components::form-error', ['name' => 'lang'])
-                            </div>
-                        @endif
+                        {{-- The language the page is written in, while the site
+                             serves more than one locale (the component renders
+                             nothing otherwise; the requests then keep the page's
+                             language, or the site default for a new page).
+                             Changing it on a saved page moves its translations,
+                             with a confirmation when the new language has none. --}}
+                        <x-content-editor.source-language
+                            :model="$page"
+                            :fields="\Plugins\DixlasePages\App\Models\DixlasePagesPage::TRANSLATED_FIELDS"
+                            :sourceLocale="$isEditMode ? $page?->lang : null"
+                            :value="$langValue"
+                        />
                     </div>
                 </x-content-editor.sidebar-section>
             @endif
@@ -529,49 +450,15 @@ Layout:
                 </x-content-editor.sidebar-section>
             @endif
 
-            {{-- Publish settings, last as in the blog's editor --}}
-            <x-content-editor.sidebar-section
-                :title="__('dixlase-pages::components/page-content-editor.publish_section')"
-                icon="fas fa-calendar-check"
-                :summary="$publishSummary"
-                :errorFields="['status', 'published_at']"
+            {{-- Publish settings, last as in the blog's editor. A member who
+                 may not publish is offered drafts only. --}}
+            <x-content-editor.publish-settings
+                :status="$statusValue"
+                :statuses="$canPublish ? null : [\App\Enums\ContentStatus::DRAFT]"
+                :publishedAt="$publishedAtValue"
+                :open="false"
                 rememberKey="dixlase-pages.page.publish"
-            >
-                <div class="space-y-5">
-                    {{-- Status --}}
-                    <div>
-                        @include('components::form-label', [
-                            'for' => 'status',
-                            'text' => __('dixlase-pages::components/page-content-editor.status'),
-                        ])
-
-                        <x-form-select
-                            name="status"
-                            :options="$statusOptions"
-                            :value="$statusValue"
-                            xModel="status"
-                        />
-                        @include('components::form-error', ['name' => 'status'])
-                    </div>
-
-                    {{-- Publication date/time (shown only for scheduled public) --}}
-                    <div x-show="status === 'scheduled'" x-cloak x-transition>
-                        @include('components::form-label', [
-                            'for' => 'published_at',
-                            'text' => __('dixlase-pages::components/page-content-editor.published_at'),
-                        ])
-                        <input type="datetime-local"
-                               id="published_at"
-                               name="published_at"
-                               x-model="publishedAt"
-                               class="input-common input-full my-2">
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                            {{ __('dixlase-pages::components/page-content-editor.published_at_help') }}
-                        </p>
-                        @include('components::form-error', ['name' => 'published_at'])
-                    </div>
-                </div>
-            </x-content-editor.sidebar-section>
+            />
 
         </x-admin.right-sidebar>
 

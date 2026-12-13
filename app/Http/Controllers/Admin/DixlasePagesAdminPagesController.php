@@ -34,9 +34,7 @@ namespace Plugins\DixlasePages\App\Http\Controllers\Admin;
 
 use App\Actions\Content\PublishFileContentAction;
 use App\Actors\MemberActor;
-use App\Contracts\PluginIntegration\SeoMetaProviderInterface;
 use App\Contracts\Repositories\MediaRepositoryInterface;
-use App\DTO\PluginIntegration\SeoMetaDTO;
 use App\Enums\ContentEditorType;
 use App\Enums\ContentPublishMode;
 use App\Enums\ContentStatus;
@@ -50,6 +48,7 @@ use App\Presenters\Admin\RevisionDiffPresenter;
 use App\Services\Content\FileContentPublisher;
 use App\Services\ContentPreviewService;
 use App\Services\RevisionService;
+use App\Services\Seo\ContentSeoMeta;
 use App\Traits\AdminInterfaceTrait;
 use App\Traits\AdminLoggedInTrait;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -389,21 +388,7 @@ class DixlasePagesAdminPagesController extends Controller
      */
     private function saveSeoMeta(DixlasePagesPage $page, array $validated): void
     {
-        if (! app()->has(SeoMetaProviderInterface::class)) {
-            return;
-        }
-
-        $provider = app(SeoMetaProviderInterface::class);
-        if (! $provider->isEnabledForPlugin('dixlase-pages')) {
-            return;
-        }
-
-        $metaInput = $validated['seo_meta'] ?? [];
-        $dto = new SeoMetaDTO(
-            description: $metaInput['description'] ?? null,
-            ogpMediaId: isset($metaInput['ogp_media_id']) ? (int) $metaInput['ogp_media_id'] : null,
-        );
-        $provider->saveMeta('dixlase-pages', (string) $page->id, $dto);
+        ContentSeoMeta::for('dixlase-pages')->save($page->id, $validated);
     }
 
     /**
@@ -424,9 +409,13 @@ class DixlasePagesAdminPagesController extends Controller
         $customCss = $customCss ?? ($page->custom_css ?? '');
         $customJs = $customJs ?? ($page->custom_js ?? '');
 
-        // Page directory settings
-        $pagesDirectory = DixlasePagesPageSetting::getValue('route_slug', 'page');
-        $slugBaseUrl = config('app.url').'/'.$pagesDirectory.'/';
+        // The page's URL under the preview button: the front route with a
+        // stand-in for the path, which <x-content-editor.public-url> fills
+        // with the parent's path and the slug as they are typed.
+        $publicUrlPlaceholder = 'dixlase-public-url-path';
+        $publicUrlTemplate = Route::has('dixlase-pages::page.show')
+            ? route('dixlase-pages::page.show', ['path' => $publicUrlPlaceholder])
+            : config('app.url').'/'.DixlasePagesPageSetting::getValue('route_slug', 'page').'/'.$publicUrlPlaceholder;
 
         // Storage save method options (for form-select)
         $storageOptions = [];
@@ -441,16 +430,6 @@ class DixlasePagesAdminPagesController extends Controller
         $canPublish = $this->member && $this->member->role->value >= $publishMinRole;
         // The CSS tab for Markdown, for members who may write it.
         $markdownCss = ScriptAuthoringPolicy::canAuthorScripts($this->member);
-
-        // Status options (for form-select)
-        // Members without public permission can only use draft
-        $statusOptions = [];
-        foreach (ContentStatus::optionsWithDescription() as $value => $option) {
-            if (! $canPublish && $value !== ContentStatus::DRAFT->slug()) {
-                continue;
-            }
-            $statusOptions[$value] = $option['label'];
-        }
 
         // Editor types available based on mode
         // Simple mode: GUI and Markdown only (unless editing a page with HTML/Blade)
@@ -476,12 +455,12 @@ class DixlasePagesAdminPagesController extends Controller
             $enabledByPlugin
         );
 
-        // Status value including old() (for Alpine.js initialization)
+        // Status and publish date, old() input included. The date is the
+        // stored UTC value (old() holds the request's converted one);
+        // <x-content-editor.publish-settings> shows it in the site's
+        // display timezone (#147).
         $statusValue = old('status', $page->status->slug());
-        // Stored in UTC, shown in the site's display timezone (#147). old()
-        // holds the request's converted UTC value, so it goes through the
-        // same conversion.
-        $publishedAtValue = DateTimeHelper::forInput(old('published_at', $page->published_at)) ?? '';
+        $publishedAtValue = old('published_at', $page->published_at);
 
         // Display base path for file save
         $fileStorageBasePath = 'storage/app/private/'.$this->contentService->getBasePath();
@@ -511,9 +490,6 @@ class DixlasePagesAdminPagesController extends Controller
         // (#83). A bound TranslationResolver alone is not a reliable signal,
         // since a provider may bind it with locale URLs turned off.
         $multilingualEnabled = LocaleHelper::localeUrlRoutingEnabled();
-
-        // Language options (get labels according to locale from translation keys)
-        $languageOptions = __('common.languages');
 
         // Current language value (from DB for existing pages, site default for new)
         $siteDefaultLocale = SiteSettings::get('locale', app()->getLocale());
@@ -552,32 +528,17 @@ class DixlasePagesAdminPagesController extends Controller
         }
         $parentValue = old('parent_id', $page->parent_id);
 
-        // SEO meta information (only when SEO plugin is enabled and capability is declared)
-        $seoMetaEnabled = false;
-        $seoMeta = null;
-        $seoOgpMedia = null;
-
-        if (app()->has(SeoMetaProviderInterface::class)) {
-            $provider = app(SeoMetaProviderInterface::class);
-            if ($provider->isEnabledForPlugin('dixlase-pages')) {
-                $seoMetaEnabled = true;
-                if ($page->exists) {
-                    $seoMeta = $provider->getMeta('dixlase-pages', (string) $page->id);
-                    if ($seoMeta?->ogpMediaId) {
-                        $seoOgpMedia = $this->mediaRepository->find($seoMeta->ogpMediaId);
-                    }
-                }
-            }
-        }
+        // SEO meta (only while the SEO plugin is on for pages)
+        $seo = ContentSeoMeta::for('dixlase-pages')->formData($page->exists ? $page->id : null);
 
         return compact(
             'content',
             'customCss',
             'customJs',
-            'slugBaseUrl',
+            'publicUrlTemplate',
+            'publicUrlPlaceholder',
             'storageOptions',
             'storageDescriptions',
-            'statusOptions',
             'editorCardOptions',
             'statusValue',
             'publishedAtValue',
@@ -585,7 +546,6 @@ class DixlasePagesAdminPagesController extends Controller
             'previewUrl',
             'previewFrameUrl',
             'previewRenderUrl',
-            'languageOptions',
             'langValue',
             'multilingualEnabled',
             'isSimpleMode',
@@ -595,13 +555,10 @@ class DixlasePagesAdminPagesController extends Controller
             'guiEditorInfo',
             'guiEditorAssetHtml',
             'hasGuiEditor',
-            'seoMetaEnabled',
-            'seoMeta',
-            'seoOgpMedia',
             'parentOptions',
             'parentValue',
             'parentPaths',
-        );
+        ) + $seo;
     }
 
     /**

@@ -177,7 +177,8 @@ class PublishedAtTimezoneTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('&quot;publishedAt&quot;:&quot;'.$wallClock.'&quot;', $html);
+        // The publish settings' datetime-local field holds the site's clock.
+        $this->assertMatchesRegularExpression('/<input(?=[^>]*name="published_at")(?=[^>]*value="'.preg_quote($wallClock, '/').'")[^>]*>/', $html);
         $this->assertStringNotContainsString($utc, $html);
     }
 }

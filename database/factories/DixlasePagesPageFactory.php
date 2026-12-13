@@ -103,14 +103,18 @@ class DixlasePagesPageFactory extends Factory
 
         $content = $this->generateMixedContent($isJapanese);
 
+        // A published or scheduled page needs a publish date to be on the
+        // site (HasPublishWindow); a draft has none.
+        $status = $this->faker->randomElement([ContentStatus::DRAFT, ContentStatus::PUBLISHED, ContentStatus::SCHEDULED]);
+
         return [
             'title' => $title,
             'slug' => $slug,
             'lang' => config('app.locale', 'en'),
             'storage_type' => ContentStorageType::DATABASE,
             'editor_type' => ContentEditorType::HTML,
-            'status' => $this->faker->randomElement([ContentStatus::DRAFT, ContentStatus::PUBLISHED, ContentStatus::SCHEDULED]),
-            'published_at' => $this->faker->boolean(70) ? now() : null,
+            'status' => $status,
+            'published_at' => $status === ContentStatus::DRAFT ? null : now(),
             'content' => $content,
             'created_at' => now(),
             'updated_at' => now(),

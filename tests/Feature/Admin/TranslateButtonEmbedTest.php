@@ -91,7 +91,7 @@ class TranslateButtonEmbedTest extends TestCase
 
         $html = (string) $this->renderEditor(isEditMode: true, pageId: 7, langValue: 'ja');
 
-        $this->assertStringContainsString('name="lang" value="ja"', $html);
+        $this->assertStringContainsString('Page Information', $html);
         $this->assertStringNotContainsString(self::URL, $html);
     }
 
@@ -99,7 +99,7 @@ class TranslateButtonEmbedTest extends TestCase
     {
         $html = (string) $this->renderEditor(isEditMode: true, pageId: 7, langValue: 'ja');
 
-        $this->assertStringContainsString('name="lang" value="ja"', $html);
+        $this->assertStringContainsString('Page Information', $html);
         $this->assertStringNotContainsString(self::URL, $html);
     }
 

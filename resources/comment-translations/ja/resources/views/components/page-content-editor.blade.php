@@ -83,6 +83,13 @@ Layout:
     '{{-- Title --}}' => '{{-- タイトル --}}',
     '{{-- URL Preview --}}' => '{{-- URLプレビュー --}}',
 
+    '// Parent id => URL path ("ancestor-slug/.../parent-slug"), for the
+    // page\'s URL under the preview button' => '// 親 id → 公開 URL パス (id => "ancestor-slug/.../parent-slug")
+    // URL プレビューが親階層を含めるために使う。',
+    '// Status and publish date (the stored UTC value, or old() input)' => '// ステータス',
+    '// The page (null on create) and its language, for the source-language
+    // field' => '// 言語オプション',
+
     // ----- metadata (underscore-prefixed; ignored as translation entries) -----
     '_review_status' => [
         '{{--
@@ -127,5 +134,10 @@ Layout:
         '{{-- Text editor (common for HTML / Markdown) --}}' => 'machine',
         '{{-- Title --}}' => 'machine',
         '{{-- URL Preview --}}' => 'machine',
+        '// Parent id => URL path ("ancestor-slug/.../parent-slug"), for the
+    // page\'s URL under the preview button' => 'human',
+        '// Status and publish date (the stored UTC value, or old() input)' => 'human',
+        '// The page (null on create) and its language, for the source-language
+    // field' => 'human',
     ],
 ];

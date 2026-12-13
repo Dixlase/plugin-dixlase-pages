@@ -39,6 +39,7 @@ use App\Contracts\TranslationResolver;
 use App\DTO\Action\ActionResult;
 use App\Enums\ContentStorageType;
 use App\Services\Content\FileContentPublisher;
+use App\Services\I18n\SourceLanguageChange;
 use App\Services\RevisionService;
 use Illuminate\Support\Facades\App;
 use Plugins\DixlasePages\App\Models\DixlasePagesPage;
@@ -97,6 +98,7 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
         $newStorageType = ContentStorageType::tryFromSlug($data['storage_type']) ?? ContentStorageType::DATABASE;
 
         $this->oldSlug = $page->slug;
+        $oldLang = (string) $page->lang;
         $oldStorageType = $page->storage_type;
         $locale = app()->getLocale();
 
@@ -168,7 +170,15 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
         // re-rendered. We only touch overlays that already exist — new ones
         // are still owned by the translation manager, so a fresh page won't
         // suddenly grow overlay rows just because someone saved it once.
-        if (App::bound(TranslationResolver::class)) {
+        //
+        // A new source language instead moves the translation filed under
+        // it to the old language (the page's own text is in the new one
+        // now), and the sync is skipped: it would write the page's text
+        // over the translation just moved.
+        $newLang = (string) $page->lang;
+        if ($newLang !== $oldLang) {
+            app(SourceLanguageChange::class)->move($page, DixlasePagesPage::TRANSLATED_FIELDS, $oldLang, $newLang);
+        } elseif (App::bound(TranslationResolver::class)) {
             $resolver = app(TranslationResolver::class);
             $titleValue = $data['title'] ?? '';
             foreach ([['title', $titleValue], ['content', $content]] as [$field, $value]) {

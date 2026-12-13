@@ -35,6 +35,7 @@ namespace Plugins\DixlasePages\Tests\Feature\Admin;
 use App\Enums\ContentEditorType;
 use App\Enums\ContentStatus;
 use App\Enums\ContentStorageType;
+use App\Helpers\DateTimeHelper;
 use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Plugins\DixlasePages\App\Http\Controllers\Admin\DixlasePagesAdminPagesController;
@@ -106,9 +107,9 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
         $this->assertArrayHasKey('content', $result);
-        $this->assertArrayHasKey('slugBaseUrl', $result);
+        $this->assertArrayHasKey('publicUrlTemplate', $result);
         $this->assertArrayHasKey('storageOptions', $result);
-        $this->assertArrayHasKey('statusOptions', $result);
+        $this->assertArrayHasKey('canPublish', $result);
         $this->assertArrayHasKey('editorCardOptions', $result);
         $this->assertArrayHasKey('statusValue', $result);
         $this->assertArrayHasKey('publishedAtValue', $result);
@@ -117,7 +118,7 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
 
         $this->assertSame('', $result['content']);
         $this->assertSame('draft', $result['statusValue']);
-        $this->assertSame('', $result['publishedAtValue']);
+        $this->assertNull($result['publishedAtValue']);
     }
 
     /**
@@ -142,18 +143,15 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
     }
 
     /**
-     * ステータスオプションが正しい構造を持つことを確認
+     * A member who may publish is offered every status (the publish
+     * settings section offers drafts only otherwise)
      */
-    public function test_status_options_have_correct_structure(): void
+    public function test_an_admin_may_publish(): void
     {
         $page = new DixlasePagesPage();
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
-        $statusOptions = $result['statusOptions'];
-        $this->assertCount(3, $statusOptions);
-        $this->assertArrayHasKey('draft', $statusOptions);
-        $this->assertArrayHasKey('published', $statusOptions);
-        $this->assertArrayHasKey('scheduled', $statusOptions);
+        $this->assertTrue($result['canPublish']);
     }
 
     /**
@@ -337,21 +335,7 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
     }
 
     /**
-     * 言語オプションが返されることを確認
-     */
-    public function test_prepare_form_data_returns_language_options(): void
-    {
-        $page = new DixlasePagesPage();
-        $result = $this->prepareFormData->invoke($this->controller, $page);
-
-        $this->assertArrayHasKey('languageOptions', $result);
-        $this->assertArrayHasKey('langValue', $result);
-        $this->assertIsArray($result['languageOptions']);
-    }
-
-    /**
-     * 編集モードでも langValue は既存ページの値で言語オプションが露出することを確認。
-     * (UI 上で言語ピッカーを再表示する変更と対応)
+     * On edit, langValue is the page's own language
      */
     public function test_prepare_form_data_returns_existing_lang_on_edit(): void
     {
@@ -364,23 +348,24 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
         $this->assertSame('en', $result['langValue']);
-        $this->assertIsArray($result['languageOptions']);
     }
 
     /**
-     * slugBaseUrlにアプリURLが含まれスラッシュで終わることを確認
+     * The URL template is the page's front URL with the stand-in for its
+     * path, which the public URL block fills with the parent path and slug
      */
-    public function test_slug_base_url_contains_app_url_and_ends_with_slash(): void
+    public function test_public_url_template_holds_the_placeholder(): void
     {
         $page = new DixlasePagesPage();
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
-        $this->assertStringStartsWith(config('app.url'), $result['slugBaseUrl']);
-        $this->assertStringEndsWith('/', $result['slugBaseUrl']);
+        $this->assertStringStartsWith(config('app.url'), $result['publicUrlTemplate']);
+        $this->assertStringEndsWith('/page/'.$result['publicUrlPlaceholder'], $result['publicUrlTemplate']);
     }
 
     /**
-     * The publish date is returned for the datetime-local field, in the site's display timezone (#147).
+     * The publish date is returned as stored (UTC); the publish settings
+     * section shows it in the site's display timezone (#147)
      */
     public function test_published_at_value_formatted_correctly(): void
     {
@@ -397,9 +382,10 @@ class DixlasePagesAdminPagesFormDataTest extends TestCase
 
         $result = $this->prepareFormData->invoke($this->controller, $page);
 
+        $this->assertTrue($publishedAt->equalTo($result['publishedAtValue']));
         $this->assertSame(
             $publishedAt->copy()->setTimezone('Asia/Tokyo')->format('Y-m-d\TH:i'),
-            $result['publishedAtValue']
+            DateTimeHelper::forInput($result['publishedAtValue'])
         );
     }
 }
