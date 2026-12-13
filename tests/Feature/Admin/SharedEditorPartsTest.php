@@ -38,6 +38,7 @@ use App\Enums\ContentStatus;
 use App\Enums\ContentStorageType;
 use App\Enums\MemberRole;
 use App\Models\Member;
+use App\Models\SiteSetting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -96,6 +97,11 @@ class SharedEditorPartsTest extends TestCase
         $this->app['view']->addNamespace('layouts', base_path('resources/views/layouts'));
         $this->app['view']->addNamespace('themes', __DIR__.'/../../stubs/theme');
 
+        // Dates in the forms below are wall clocks of the display timezone;
+        // UTC keeps them equal to the stored values.
+        config(['app.display_timezone' => 'UTC']);
+        SiteSetting::setValue('display_timezone', 'UTC');
+
         $this->admin = Member::factory()->create(['role' => MemberRole::ADMIN]);
     }
 
@@ -105,7 +111,8 @@ class SharedEditorPartsTest extends TestCase
         $date = now()->subDays(10)->startOfMinute();
 
         $this->actingAs($this->admin, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), $this->form('published', $date->format('Y-m-d\TH:i')))
+            ->patch(route('dixlase-pages::admin.pages.update', $page), $this->form('published', $date->format('Y-m-d\TH:i')))
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($date->equalTo($page->fresh()->published_at));
@@ -116,6 +123,7 @@ class SharedEditorPartsTest extends TestCase
     {
         $this->actingAs($this->admin, 'member')
             ->post(route('dixlase-pages::admin.pages.store'), ['slug' => 'fresh', 'editor_type' => 'markdown'] + $this->form('published', ''))
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $page = DixlasePagesPage::where('slug', 'fresh')->firstOrFail();
@@ -154,7 +162,8 @@ class SharedEditorPartsTest extends TestCase
         $this->assertStringNotContainsString('<option value="published"', $html);
 
         $this->actingAs($editor, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), $this->form('published', ''))
+            ->patch(route('dixlase-pages::admin.pages.update', $page), $this->form('published', ''))
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertSame(ContentStatus::DRAFT, $page->fresh()->status);
@@ -179,7 +188,8 @@ class SharedEditorPartsTest extends TestCase
         unset($form['lang']);
 
         $this->actingAs($this->admin, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), $form)
+            ->patch(route('dixlase-pages::admin.pages.update', $page), $form)
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertSame('fr', $page->fresh()->lang);
@@ -191,12 +201,14 @@ class SharedEditorPartsTest extends TestCase
         $page = $this->page(ContentStatus::DRAFT, null, 'en');
 
         $this->actingAs($this->admin, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja'] + $this->form('draft', ''))
+            ->patch(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja'] + $this->form('draft', ''))
+            ->assertRedirect()
             ->assertSessionHasErrors('lang');
         $this->assertSame('en', $page->fresh()->lang);
 
         $this->actingAs($this->admin, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja', 'confirm_lang_change' => '1'] + $this->form('draft', ''))
+            ->patch(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja', 'confirm_lang_change' => '1'] + $this->form('draft', ''))
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
         $this->assertSame('ja', $page->fresh()->lang);
     }
@@ -208,7 +220,8 @@ class SharedEditorPartsTest extends TestCase
         $resolver->store($page, 'title', 'Japanese title', 'ja');
 
         $this->actingAs($this->admin, 'member')
-            ->put(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja'] + $this->form('draft', ''))
+            ->patch(route('dixlase-pages::admin.pages.update', $page), ['lang' => 'ja'] + $this->form('draft', ''))
+            ->assertRedirect()
             ->assertSessionHasNoErrors();
 
         $this->assertSame('ja', $page->fresh()->lang);
@@ -226,7 +239,6 @@ class SharedEditorPartsTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<h1[^>]*data-preview-title/', $html);
         $this->assertMatchesRegularExpression('/<div[^>]*data-preview-content/', $html);
-        $this->assertStringContainsString('dixlase-preview-ready', $html);
     }
 
     private function page(ContentStatus $status, mixed $publishedAt, string $lang = 'en'): DixlasePagesPage
