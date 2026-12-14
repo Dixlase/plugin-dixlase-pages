@@ -102,8 +102,21 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
         $oldStorageType = $page->storage_type;
         $locale = app()->getLocale();
 
-        // If slug is changed, rename the file
-        if ($oldStorageType === ContentStorageType::FILE && $this->oldSlug !== $data['slug']) {
+        // Files under the old slug that another page keeps as well are that
+        // page's too: never move or delete them (#155). The files under the
+        // new name are written from the submitted content below.
+        $oldFilesShared = $oldStorageType === ContentStorageType::FILE
+            && DixlasePagesPage::fileNameOwner($this->oldSlug, (int) $page->id) !== null;
+
+        if ($oldStorageType === ContentStorageType::FILE && $newStorageType === ContentStorageType::DATABASE) {
+            // File→DB: Delete file (no need to load since DB always has backup)
+            if (! $oldFilesShared) {
+                $this->contentService->deleteFile($this->oldSlug, $locale, $editorTypeSlug);
+                $this->contentService->deleteCssFile($this->oldSlug, $locale);
+                $this->contentService->deleteJsFile($this->oldSlug, $locale);
+            }
+        } elseif ($oldStorageType === ContentStorageType::FILE && $this->oldSlug !== $data['slug'] && ! $oldFilesShared) {
+            // If slug is changed, rename the file
             $this->contentService->renameFile($this->oldSlug, $data['slug'], $editorTypeSlug, $locale);
             // Rename CSS/JS files as well
             $this->contentService->renameAssetFiles($this->oldSlug, $data['slug'], $locale);
@@ -112,16 +125,6 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
         $content = $data['content'] ?? '';
         $customCss = $data['custom_css'] ?? '';
         $customJs = $data['custom_js'] ?? '';
-
-        // Handle storage method changes
-        if ($oldStorageType !== $newStorageType) {
-            if ($oldStorageType === ContentStorageType::FILE && $newStorageType === ContentStorageType::DATABASE) {
-                // File→DB: Delete file (no need to load since DB always has backup)
-                $this->contentService->deleteFile($data['slug'], $locale, $editorTypeSlug);
-                $this->contentService->deleteCssFile($data['slug'], $locale);
-                $this->contentService->deleteJsFile($data['slug'], $locale);
-            }
-        }
 
         // For file save, also save to file
         if ($newStorageType === ContentStorageType::FILE) {

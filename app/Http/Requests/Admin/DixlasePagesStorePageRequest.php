@@ -40,11 +40,13 @@ use App\Rules\UniqueContentSlug;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Plugins\DixlasePages\App\Http\Requests\Admin\Concerns\ChecksFileNameCollision;
 use Plugins\DixlasePages\App\Http\Requests\Admin\Concerns\PreparesPageSettings;
 use Plugins\DixlasePages\App\Services\ScriptAuthoringPolicy;
 
 class DixlasePagesStorePageRequest extends FormRequest
 {
+    use ChecksFileNameCollision;
     use PreparesPageSettings;
 
     /**
@@ -111,6 +113,8 @@ class DixlasePagesStorePageRequest extends FormRequest
             if (empty($this->title)) {
                 $validator->errors()->add('title', __('dixlase-pages::admin/pages/validation.title_required'));
             }
+
+            $this->checkFileNameCollision($validator, null);
 
             // Hierarchy depth limit: a new page becomes parent.depth() + 1
             // deep. Refuse parent assignments that would put the new page

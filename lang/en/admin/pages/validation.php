@@ -35,6 +35,8 @@ return [
     'title_max' => 'Title must not exceed 255 characters.',
     'slug_format' => 'Slug may only contain lowercase letters, numbers, and hyphens.',
     'slug_unique' => 'This slug is already taken.',
+    'file_name_taken' => 'Another page (:title, :lang) keeps its files under this slug. Choose another slug, or store this page in the database.',
+    'revision_file_name_taken' => 'This revision stores the page as a file under a slug another page (:title, :lang) now uses for its files. Change that page\'s slug or storage first.',
     'content_required' => 'Content is required.',
     'status_required' => 'Status is required.',
     'published_at_required' => 'Published date is required when status is set to scheduled.',
