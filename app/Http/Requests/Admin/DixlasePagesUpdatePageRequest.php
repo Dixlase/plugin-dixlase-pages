@@ -41,12 +41,14 @@ use App\Services\Content\FileContentPublisher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Plugins\DixlasePages\App\Http\Requests\Admin\Concerns\ChecksFileNameCollision;
 use Plugins\DixlasePages\App\Http\Requests\Admin\Concerns\PreparesPageSettings;
 use Plugins\DixlasePages\App\Models\DixlasePagesPage;
 use Plugins\DixlasePages\App\Services\ScriptAuthoringPolicy;
 
 class DixlasePagesUpdatePageRequest extends FormRequest
 {
+    use ChecksFileNameCollision;
     use PreparesPageSettings;
     use ValidatesSourceLanguageChange;
 
@@ -136,6 +138,8 @@ class DixlasePagesUpdatePageRequest extends FormRequest
             if (! ($page instanceof \Plugins\DixlasePages\App\Models\DixlasePagesPage)) {
                 return;
             }
+
+            $this->checkFileNameCollision($validator, (int) $page->id);
 
             if ($parentId === null || $parentId === '') {
                 return;

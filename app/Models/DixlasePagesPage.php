@@ -185,8 +185,10 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
             // Delete SEO meta information
             ContentSeoMeta::for('dixlase-pages')->delete($page->id);
 
-            // When saved as file, also delete related files
-            if ($page->storage_type === ContentStorageType::FILE) {
+            // When saved as file, also delete related files, unless another
+            // page keeps its files under the same slug (#155)
+            if ($page->storage_type === ContentStorageType::FILE
+                && self::fileNameOwner($page->slug, $page->id) === null) {
                 $contentService = app(\Plugins\DixlasePages\App\Services\DixlasePagesPageContentService::class);
                 $contentService->deleteDirectory($page->slug);
             }
@@ -716,6 +718,26 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
     public function fileContentAuditPrefix(): string
     {
         return 'dixlase_pages.page';
+    }
+
+    /**
+     * The other page whose files are kept under this slug, if any.
+     *
+     * File names come from the slug alone ({slug}.{ext}), while a slug is
+     * unique only among siblings, so two pages under different parents can
+     * name the same files (#155). Trashed pages count: they keep their files until
+     * they are deleted permanently.
+     */
+    public static function fileNameOwner(string $slug, ?int $exceptId = null): ?self
+    {
+        $query = static::withTrashed()
+            ->where('storage_type', ContentStorageType::FILE->value)
+            ->where('slug', $slug);
+        if ($exceptId !== null) {
+            $query->whereKeyNot($exceptId);
+        }
+
+        return $query->first();
     }
 
     /**

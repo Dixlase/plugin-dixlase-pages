@@ -95,6 +95,30 @@ class RestoreDixlasePagesPageRevisionAction extends AbstractAction
                 'revision' => __('dixlase-pages::admin/pages/validation.revision_blade_not_restorable'),
             ]);
         }
+
+        // A revision that stores the page as a file must not take over the
+        // files another page keeps under the same slug (#155).
+        $snapshot = $this->revision->snapshot ?? [];
+        $storage = $snapshot['storage_type'] ?? null;
+        $storageType = match (true) {
+            $storage instanceof ContentStorageType => $storage,
+            is_int($storage), is_string($storage) && ctype_digit($storage) => ContentStorageType::tryFrom((int) $storage),
+            is_string($storage) => ContentStorageType::tryFromSlug($storage),
+            default => null,
+        };
+        $slug = $snapshot['slug'] ?? null;
+
+        if ($storageType === ContentStorageType::FILE && is_string($slug) && $slug !== '') {
+            $owner = DixlasePagesPage::fileNameOwner($slug, (int) $this->revision->page_id);
+            if ($owner !== null) {
+                throw ValidationException::withMessages([
+                    'revision' => __('dixlase-pages::admin/pages/validation.revision_file_name_taken', [
+                        'title' => (string) ($owner->getAttributes()['title'] ?? $owner->slug),
+                        'lang' => (string) $owner->lang,
+                    ]),
+                ]);
+            }
+        }
     }
 
     protected function auditAction(): string
@@ -138,7 +162,8 @@ class RestoreDixlasePagesPageRevisionAction extends AbstractAction
         $files = $this->contentService ?? app(DixlasePagesPageContentService::class);
         $locale = $page->lang ?? app()->getLocale();
 
-        if ($before !== null && $before->storage_type === ContentStorageType::FILE) {
+        if ($before !== null && $before->storage_type === ContentStorageType::FILE
+            && DixlasePagesPage::fileNameOwner($before->slug, (int) $before->id) === null) {
             $files->deleteFile($before->slug, $locale, $before->editor_type?->slug() ?? 'html');
             $files->deleteCssFile($before->slug, $locale);
             $files->deleteJsFile($before->slug, $locale);
