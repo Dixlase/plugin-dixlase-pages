@@ -21,7 +21,7 @@ Code snippets in bug reports are welcome as **reference only**; a maintainer wil
 
 ## Why
 
-Dixlase Pages is dual-licensed (GPL-3.0 + a commercial license from exc-D inc.). The CLA framework that lets exc-D sublicense incoming contributions under both tracks — while contributors retain ownership — is in legal review. Once it lands, contributions will be governed by:
+Dixlase Pages is dual-licensed (GPL-3.0-or-later + a commercial license from exc-D inc.). The CLA framework that lets exc-D sublicense incoming contributions under both tracks — while contributors retain ownership — is in legal review. Once it lands, contributions will be governed by:
 
 - [`CLA.md`](https://github.com/Dixlase/dixlase-core/blob/main/CLA.md) in Core — a single document covering individual and entity signing
 - [`COPYRIGHT-POLICY.md`](https://github.com/Dixlase/dixlase-core/blob/main/COPYRIGHT-POLICY.md) in Core

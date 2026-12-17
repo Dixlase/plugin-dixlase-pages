@@ -21,7 +21,7 @@ Dixlase 全体として **現在、外部からのコード Pull Request は受�
 
 ## 理由
 
-Dixlase Pages は GPL-3.0 + exc-D inc. の商用ライセンスのデュアルライセンス方式で配布されています。受領コントリビューションを両ライセンスでサブライセンスする権利を exc-D に許諾しつつ、コントリビューターが所有権を保持できる CLA 枠組みが現在法務レビュー中です。稼働後、本プラグインへのコントリビューションは以下に従います:
+Dixlase Pages は GPL-3.0-or-later + exc-D inc. の商用ライセンスのデュアルライセンス方式で配布されています。受領コントリビューションを両ライセンスでサブライセンスする権利を exc-D に許諾しつつ、コントリビューターが所有権を保持できる CLA 枠組みが現在法務レビュー中です。稼働後、本プラグインへのコントリビューションは以下に従います:
 
 - Core の [`CLA.md`](https://github.com/Dixlase/dixlase-core/blob/main/CLA.md) — 個人・法人の署名区分を 1 本に統合した文書
 - Core の [`COPYRIGHT-POLICY.ja.md`](https://github.com/Dixlase/dixlase-core/blob/main/COPYRIGHT-POLICY.ja.md)

@@ -10,7 +10,7 @@
 
 Dixlase Pages is dual-licensed under:
 
-  (a) the GNU General Public License version 3 or later (GPL-3.0); and
+  (a) the GNU General Public License version 3 or later (GPL-3.0-or-later); and
 
   (b) a commercial license offered by exc-D inc.
 
@@ -23,7 +23,7 @@ consistently across the project; it will be replaced with the
 operative agreement once the framework activates.
 
 Until that happens, all use of Dixlase Pages — including bundling
-into proprietary products — is governed solely by the GPL-3.0 terms
+into proprietary products — is governed solely by the GPL-3.0-or-later terms
 in the LICENSE file. There is no separate commercial channel to opt
 into yet.
 

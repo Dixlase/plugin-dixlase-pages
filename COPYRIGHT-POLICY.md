@@ -16,7 +16,7 @@ Where this document is silent, the canonical Dixlase Copyright Policy governs.
 
 Dixlase Pages is distributed under two parallel licenses; recipients choose one:
 
-- [`LICENSE`](./LICENSE) — GPL-3.0 or later
+- [`LICENSE`](./LICENSE) — GPL-3.0-or-later
 - [`LICENSE-COMMERCIAL`](./LICENSE-COMMERCIAL) — a separate commercial license offered by exc-D inc.
 
 > **Commercial-license availability.** The commercial-license framework is in preparation and not yet available; the file currently holds only a placeholder. Until the commercial track activates, all use is governed by the GPL terms in [`LICENSE`](./LICENSE). Inquiries: info@dixlase.org.
@@ -37,7 +37,7 @@ When the framework activates, contributions will require a signed Dixlase Contri
 
 | Layer | Document |
 |---|---|
-| Open-source license (this plugin) | [`LICENSE`](./LICENSE) — GPL v3 |
+| Open-source license (this plugin) | [`LICENSE`](./LICENSE) — GPL-3.0-or-later |
 | Commercial license (this plugin) | [`LICENSE-COMMERCIAL`](./LICENSE-COMMERCIAL) (placeholder; in preparation) |
 | Plugin and Theme Exception (Core) | https://github.com/Dixlase/dixlase-core/blob/main/LICENSE-EXCEPTIONS |
 | Contributor agreement (Dixlase-wide) | https://github.com/Dixlase/dixlase-core/blob/main/CLA.md |

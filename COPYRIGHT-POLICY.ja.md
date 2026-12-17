@@ -16,7 +16,7 @@
 
 Dixlase Pages は以下の 2 つのライセンスにより並行して配布され、受領者はいずれか一方を選択します。
 
-- [`LICENSE`](./LICENSE) — GPL-3.0 またはそれ以降
+- [`LICENSE`](./LICENSE) — GPL-3.0-or-later
 - [`LICENSE-COMMERCIAL`](./LICENSE-COMMERCIAL) — exc-D inc. が別途提供する商用ライセンス
 
 > **商用ライセンスの提供状況**: 商用ライセンスの枠組みは準備中であり、まだ提供されていません。本ファイルは現時点ではプレースホルダーのみです。商用トラックが稼働するまで、本プラグインの利用はすべて [`LICENSE`](./LICENSE) に記載された GPL の条項に従います。お問い合わせ: info@dixlase.org
@@ -37,7 +37,7 @@ Core と共に利用する場合は、Core を AGPL の下で利用する際の 
 
 | 階層 | 文書 |
 |---|---|
-| オープンソースライセンス(本プラグイン) | [`LICENSE`](./LICENSE) — GPL v3 |
+| オープンソースライセンス(本プラグイン) | [`LICENSE`](./LICENSE) — GPL-3.0-or-later |
 | 商用ライセンス(本プラグイン) | [`LICENSE-COMMERCIAL`](./LICENSE-COMMERCIAL)(プレースホルダー。準備中) |
 | プラグイン・テーマ例外条項(Core 側) | https://github.com/Dixlase/dixlase-core/blob/main/LICENSE-EXCEPTIONS |
 | コントリビューター契約(Dixlase 全体) | https://github.com/Dixlase/dixlase-core/blob/main/CLA.md |
