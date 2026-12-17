@@ -16,7 +16,7 @@ Where this document is silent, the canonical Dixlase Copyright Policy governs.
 
 Dixlase Pages is distributed under two parallel licenses; recipients choose one:
 
-- [`LICENSE`](./LICENSE) — GPL-3.0 or later
+- [`LICENSE`](./LICENSE) — GPL-3.0
 - [`LICENSE-COMMERCIAL`](./LICENSE-COMMERCIAL) — a separate commercial license offered by exc-D inc.
 
 > **Commercial-license availability.** The commercial-license framework is in preparation and not yet available; the file currently holds only a placeholder. Until the commercial track activates, all use is governed by the GPL terms in [`LICENSE`](./LICENSE). Inquiries: info@dixlase.org.

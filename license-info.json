@@ -2,6 +2,6 @@
     "software": "Dixlase Pages",
     "author": "exc-D inc.",
     "website": "https://exc-d.com",
-    "license": "GPL-3.0",
+    "license": "GPL-3.0-only",
     "template": "license-gpl.txt"
 }
