@@ -5,6 +5,25 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.5.3] — 2026-12-17
+
+Version 0.5.3 is named by the maintainer; it collects every change since 0.5.2 (#156, #157).
+
+### Fixed
+
+- Two pages stored as files under the same slug, below different parents, no longer share and
+  overwrite the same files. Saving a page as a file is refused when another page, trashed ones
+  included, already keeps its files under that slug, and the message names that page. Storing the
+  page in the database is still possible. Restoring a revision follows the same rule (#156, fixes
+  #155).
+- On a site that already has such a pair, deleting, renaming or moving one page leaves the files the
+  other page still uses (#156).
+
+### Development
+
+- The deploy workflow brings the recorded versions in line with the manifests after placing the
+  files (#157).
+
 ## [0.5.2] — 2026-12-13
 
 Version 0.5.2 is named by the maintainer; it collects every change since 0.5.1 (#146, #148, #150,
