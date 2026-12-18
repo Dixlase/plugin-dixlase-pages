@@ -164,6 +164,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                     <td class="admin-table__cell admin-table__cell--primary" data-label="{{ __('common.title') }}" role="gridcell">
                                         <div class="flex flex-col gap-1">
                                             <div class="admin-table__primary-content">
+                                                {{-- The editor the page is written in, as core's list icon --}}
+                                                <x-content-editor.type-icon :type="$page->editor_type" class="mr-1" />
                                                 <a href="{{ route('dixlase-pages::admin.pages.edit', $page) }}" class="hover:underline font-medium">
                                                     {{ $page->title }}
                                                 </a>
