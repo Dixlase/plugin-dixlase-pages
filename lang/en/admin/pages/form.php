@@ -36,5 +36,5 @@ return [
     'ogp_image_help' => 'Enter the path to the image displayed when shared on social media. (e.g., /images/ogp/page-image.jpg)',
     'parent_id' => 'Parent page',
     'parent_id_top_level' => '(Top-level page)',
-    'parent_id_help' => 'Optional. Choose a parent to place this page under it, e.g. /page/parent/this-slug. Hierarchy is limited to 3 levels.',
+    'parent_id_help' => 'Optional. Choose a parent to place this page under it, e.g. :prefix/parent/this-slug. Hierarchy is limited to 3 levels.',
 ];

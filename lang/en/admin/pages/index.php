@@ -31,7 +31,7 @@
 
 return [
     'heading' => 'Page Master',
-    'description' => 'Manage all pages. You can search, filter by status, and perform bulk operations.',
+    'description' => 'Manage all pages. You can search and filter by status.',
     'search_section' => 'Search & Filter',
     'search_placeholder' => 'Search by title, content, slug, description',
     'all_status' => 'All Status',
