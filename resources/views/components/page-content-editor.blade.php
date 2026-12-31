@@ -97,6 +97,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'seoOgpMedia' => null,
 ])
 
+@php
+    // The path in front of a page's own path ("/page" unless the route slug
+    // was changed), taken from the front URL template so the parent help
+    // shows the site's real URL (#175).
+    $publicUrlPrefix = $publicUrlTemplate !== ''
+        ? rtrim((string) parse_url(\Illuminate\Support\Str::before($publicUrlTemplate, $publicUrlPlaceholder), PHP_URL_PATH), '/')
+        : '/page';
+@endphp
+
 {{--
 Layout:
 +----------------------------------+---+----------------------+
@@ -287,7 +296,7 @@ Layout:
                             @endforeach
                         </select>
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            {{ __('dixlase-pages::admin/pages/form.parent_id_help') }}
+                            {{ __('dixlase-pages::admin/pages/form.parent_id_help', ['prefix' => $publicUrlPrefix]) }}
                         </p>
                         @include('components::form-error', ['name' => 'parent_id'])
                     </div>
