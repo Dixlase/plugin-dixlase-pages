@@ -45,7 +45,7 @@ GNU General Public License for more details.
                 variant="danger"
                 size="sm"
                 icon="fas fa-trash"
-                xClick="openModal('emptyTrashModal')"
+                xClick="$openModal('emptyTrashModal')"
             >
                 {{ __('dixlase-pages::admin/pages/trash.empty_button') }}
             </x-form-button>
@@ -142,7 +142,7 @@ GNU General Public License for more details.
                                         variant="secondary"
                                         size="sm"
                                         icon="fas fa-undo"
-                                        :xClick="'openModal(\'restoreModal-' . $page->id . '\')'"
+                                        :xClick="'$openModal(\'restoreModal-' . $page->id . '\')'"
                                     >
                                         {{ __('dixlase-pages::admin/pages/trash.restore_button') }}
                                     </x-form-button>
@@ -168,7 +168,7 @@ GNU General Public License for more details.
                                         variant="danger"
                                         size="sm"
                                         icon="fas fa-trash-alt"
-                                        :xClick="'openModal(\'forceDeleteModal-' . $page->id . '\')'"
+                                        :xClick="'$openModal(\'forceDeleteModal-' . $page->id . '\')'"
                                     >
                                         {{ __('dixlase-pages::admin/pages/trash.force_delete_button') }}
                                     </x-form-button>

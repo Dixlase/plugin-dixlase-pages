@@ -221,7 +221,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                 size="sm"
                                                 icon="fas fa-trash"
                                                 class="!text-red-600 hover:!text-red-900 dark:!text-red-400 dark:hover:!text-red-300"
-                                                :xClick="'openModal(\'deleteModal-' . $page->id . '\')'"
+                                                :xClick="'$openModal(\'deleteModal-' . $page->id . '\')'"
                                                 title="{{ __('common.delete') }}"
                                             />
                                             <x-ui-modal
