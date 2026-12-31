@@ -5,6 +5,22 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.5.7] — 2027-01-01
+
+Version 0.5.7 is named by the maintainer; it collects every change since 0.5.6 (#186, #187).
+
+### Added
+
+- Pages has commands of its own, shaped like Blog's: `dls:pages:page:import <paths>... --as=<member>` creates
+  or updates pages from Markdown or HTML files with front matter, `dls:pages:page:export <page>` writes a page
+  as the file the import reads, and `dls:pages:page:list` lists pages in tree order. An import records
+  "Import" revisions, which the overwrite check reads (#187)
+
+### Fixed
+
+- The delete, empty trash, restore and delete permanently modals open under the strict (CSP) Alpine build:
+  the buttons call core's `$openModal` magic (#186)
+
 ## [0.5.6] — 2026-12-31
 
 Version 0.5.6 is named by the maintainer; it collects every change since 0.5.5 (#176, #177, #178, #179).
