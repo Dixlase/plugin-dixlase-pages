@@ -150,6 +150,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             <x-ui-message type="warning" :message="__('common.content_publish_mode.not_in_effect')" />
                         @endif
                     </div>
+                    <x-content.scheduler-notice :running="$schedulerRunning" />
                 </div>
             </section>
         @endif

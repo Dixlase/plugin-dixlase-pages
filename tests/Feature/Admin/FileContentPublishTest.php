@@ -38,6 +38,7 @@ use App\Models\Member;
 use App\Models\SiteSetting;
 use App\Services\Content\FileContentPublisher;
 use App\Services\Content\FileContentRegistry;
+use App\Services\SchedulerHeartbeat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
@@ -342,6 +343,21 @@ class FileContentPublishTest extends TestCase
             ->get(route('dixlase-pages::admin.pages.settings'))
             ->assertOk()
             ->assertSee(__('common.content_publish_mode.in_effect_local'), false);
+    }
+
+    public function test_the_settings_screen_says_when_the_scheduler_is_not_running(): void
+    {
+        $this->actingAs($this->admin, 'member')
+            ->get(route('dixlase-pages::admin.pages.settings'))
+            ->assertOk()
+            ->assertSee(__('common.file_changes.scheduler_stopped_title'));
+
+        app(SchedulerHeartbeat::class)->touch();
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('dixlase-pages::admin.pages.settings'))
+            ->assertOk()
+            ->assertDontSee(__('common.file_changes.scheduler_stopped_title'));
     }
 
     public function test_the_custom_css_of_an_html_page_waits_as_well(): void
