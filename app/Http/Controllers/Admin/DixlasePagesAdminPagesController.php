@@ -982,6 +982,8 @@ class DixlasePagesAdminPagesController extends Controller
         $this->viewParams['publishMode'] = ContentPublishMode::fromSetting($settings[DixlasePagesPage::PUBLISH_MODE_SETTING] ?? null)->value;
         $this->viewParams['publishModeOptions'] = ContentPublishMode::options();
         $this->viewParams['fileSaveModeAvailable'] = FileContentPublisher::fileSaveModeAvailable();
+        // Without the scheduler a file change is found only when a page is read, so the section says so
+        $this->viewParams['schedulerRunning'] = app(FileContentPublisher::class)->schedulerRunning();
         $this->viewParams['settings'] = $settings;
         $this->viewParams['statusCardOptions'] = $statusCardOptions;
         $this->viewParams['editorTypeCardOptions'] = $editorTypeCardOptions;
