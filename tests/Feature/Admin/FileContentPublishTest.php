@@ -143,6 +143,24 @@ class FileContentPublishTest extends TestCase
         $this->assertSame(1, app(FileContentRegistry::class)->pendingCount());
     }
 
+    public function test_the_dashboard_lists_a_waiting_page_by_title_with_a_link_to_its_edit_screen(): void
+    {
+        $page = $this->createPage('about', 'Saved body', overrides: ['title' => 'About this site']);
+        Storage::disk('local')->put('dixlase-pages/about.md', 'Edited on disk');
+        // Reading the page is what finds the change when no scheduler runs.
+        $page->refresh()->getContentByEditorType();
+
+        $this->assertSame('About this site', $page->fileContentLabel());
+        $this->assertSame(route('dixlase-pages::admin.pages.edit', $page), $page->fileContentEditUrl());
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('About this site')
+            ->assertSee(route('dixlase-pages::admin.pages.edit', $page), false)
+            ->assertDontSee('DixlasePagesPage #'.$page->id);
+    }
+
     public function test_saving_from_the_admin_leaves_nothing_to_publish(): void
     {
         $page = $this->createPage('about', 'First body');
