@@ -76,6 +76,7 @@ return [
     'type_auto' => 'Auto',
     'type_manual' => 'Manual',
     'type_restore_backup' => 'Restore Backup',
+    'type_import' => 'Import',
 
     'diff_heading' => 'Differences Between This Revision and the Current Content',
     'diff_field_title' => 'Title',

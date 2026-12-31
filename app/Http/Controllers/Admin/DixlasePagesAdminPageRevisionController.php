@@ -227,6 +227,7 @@ class DixlasePagesAdminPageRevisionController extends AdminLoggedInController
             DixlasePagesPageRevision::TYPE_AUTO => __('dixlase-pages::admin/pages/revisions.type_auto'),
             DixlasePagesPageRevision::TYPE_MANUAL => __('dixlase-pages::admin/pages/revisions.type_manual'),
             DixlasePagesPageRevision::TYPE_RESTORE_BACKUP => __('dixlase-pages::admin/pages/revisions.type_restore_backup'),
+            DixlasePagesPageRevision::TYPE_IMPORT => __('dixlase-pages::admin/pages/revisions.type_import'),
         ];
     }
 }

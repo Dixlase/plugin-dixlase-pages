@@ -438,6 +438,49 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Prov
     }
 
     /**
+     * The page at a slug path such as "company/about", or null
+     *
+     * Unlike {@see resolvePath()}, which serves visitors and falls back
+     * across languages, this names exactly one page: a slug is unique
+     * among the pages under the same parent (in the trash ones aside), so
+     * the path from the top is the page's name. Used by the commands.
+     */
+    public static function findByPath(string $path): ?self
+    {
+        $segments = array_values(array_filter(
+            explode('/', trim($path, '/')),
+            static fn (string $s) => $s !== ''
+        ));
+        if ($segments === []) {
+            return null;
+        }
+
+        $page = null;
+        foreach ($segments as $segment) {
+            $query = static::query()->where('slug', $segment);
+            if ($page === null) {
+                $query->whereNull('parent_id');
+            } else {
+                $query->where('parent_id', $page->id);
+            }
+            $page = $query->orderBy('id')->first();
+            if ($page === null) {
+                return null;
+            }
+        }
+
+        return $page;
+    }
+
+    /**
+     * The slug path from the top, such as "company/about"
+     */
+    public function path(): string
+    {
+        return implode('/', $this->pathSegments());
+    }
+
+    /**
      * Read the page body, picking the storage backend by storage_type.
      *
      * - FILE storage: prefer a multilingual translation overlay for the

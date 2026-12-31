@@ -76,6 +76,7 @@ return [
     'type_auto' => '自動保存',
     'type_manual' => '手動保存',
     'type_restore_backup' => '復元前バックアップ',
+    'type_import' => '取り込み',
 
     'diff_heading' => 'このリビジョンと現在の内容の差分',
     'diff_field_title' => 'タイトル',

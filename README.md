@@ -30,6 +30,63 @@ Once enabled, **Pages** appears in the admin sidebar with list / new / edit / se
 
 Public URLs are composed from the prefix and the page's path. Example: an `about` page becomes `/page/about`, and its child `team` becomes `/page/about/team`.
 
+## Commands
+
+Pages can be written, read back and listed from the command line. The commands save through the same rules as the admin: the minimum role to publish, the script-authoring policy for HTML pages and custom CSS / JavaScript, the depth limit, the file-name check for file-stored pages, a revision on every save and the audit log.
+
+`--as` names the member a command acts as: a member ID, e-mail address or account name. The member must be active and an editor or higher. A value that is one member's ID and another member's account name is refused; use the e-mail address then.
+
+### Importing pages from files
+
+```bash
+php artisan dls:pages:page:import page.md --as=admin@example.com
+php artisan dls:pages:page:import pages/ --as=admin --dry-run
+```
+
+Creates or updates pages from Markdown (`.md`) or HTML (`.html`) files with front matter, the block between two `---` lines at the top of the file:
+
+```markdown
+---
+title: "About us"
+parent: company
+slug: about
+lang: en
+status: draft
+---
+
+The page body.
+
+![Our office](./images/office.jpg)
+```
+
+- Keys: `title`, `slug`, `parent` (the parent's slug path, such as `company/about`, or its ID; left out for a top-level page), `lang`, `status` (`draft`, `published` or `scheduled`), `published_at` (in the site's display timezone), `editor` (`markdown` or `html`; without it a `.html` file is an HTML page), `custom_css` and `custom_js` (paths to files next to the page file; `custom_js` is for HTML pages only), and `revision` (written by the export).
+- A slug is unique only among the pages under the same parent, so a page is named by its path, parent included: the page at that path is updated, and a path with no page creates one. A key the file leaves out keeps its current value. Moving or renaming a page is done in the admin.
+- A new page is a draft unless the file gives a status. A member below the minimum role to publish saves drafts only, and cannot change a published or scheduled page.
+- A saved page keeps its editor. HTML pages, custom CSS and custom JavaScript need a member who may author scripts (admin and above), in the advanced admin mode.
+- Local images in the body (`![alt](path)`, or `<img src="path">` in an HTML body) are added to the media library and replaced by their site paths. A file with an error saves nothing and adds no image.
+- A page saved in the admin since the file was exported is not overwritten: a file from the export carries `revision`, and a hand-written file is refused when the page's last save was not an import. `--overwrite` imports it anyway.
+- Several files, or a directory (its `.md` and `.html` files), are imported one by one. A file that fails saves nothing and does not stop the others; the command then ends with a failure.
+
+Options: `--storage=file|database` chooses where the page is stored (a new page otherwise takes the page settings' default; an existing page stays where it is), `--draft` saves every page as a draft and leaves a live page alone, `--dry-run` checks the files and shows what would change, `--json` prints the result as JSON, and `--force` runs without asking when `APP_ENV` is not `local`. A run that is not confirmed ends with a failure.
+
+### Exporting a page to a file
+
+```bash
+php artisan dls:pages:page:export company/about
+php artisan dls:pages:page:export company/about --output=about.md
+```
+
+Writes a page (named by its slug path or ID) as the file the import reads, with its parent path and `revision` in the front matter, so it can be continued in the file and imported again. Without `--output` the file goes to standard output; with it, the page's custom CSS and JavaScript are written next to the file, named after it. `--force` overwrites existing files. A file-stored page is written from its working copy. Only Markdown and HTML pages can be exported.
+
+### Listing pages
+
+```bash
+php artisan dls:pages:page:list
+php artisan dls:pages:page:list --parent=company --status=published --json
+```
+
+Lists the pages with their ID, title, path, status, language, storage, editor and last update, in tree order: a parent first, then its children in slug order. `--status`, `--lang` and `--parent` (a slug path or ID; the pages under it) narrow the list, `--trashed` lists the pages in the trash instead, and `--json` prints it as JSON.
+
 ## Capabilities
 
 This plugin declares the following capabilities in `plugin.json`:
