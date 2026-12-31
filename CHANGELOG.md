@@ -5,6 +5,24 @@ All notable changes to the Dixlase Pages plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.5.6] — 2026-12-31
+
+Version 0.5.6 is named by the maintainer; it collects every change since 0.5.5 (#176, #177, #178, #179).
+
+### Added
+
+- The "File-stored pages" settings section (advanced mode) shows core's `<x-content.scheduler-notice>` while
+  the scheduler is not running, as the front page settings and Blog's storage settings already do (#179).
+
+### Fixed
+
+- The Parent page help builds its example URL from the site's route slug instead of a fixed `/page/`, and
+  the page list description no longer mentions bulk operations the list does not have (#176).
+- Applying a file change now says the changes have been applied, matching the button and core, and the
+  README describes how the file save mode actually takes a change in (#177).
+- The dashboard lists a static page with a waiting file change by its title, linked to its edit screen,
+  instead of by its class name (#178).
+
 ## [0.5.5] — 2026-12-21
 
 Version 0.5.5 is named by the maintainer; it collects every change since 0.5.4 (#167).
