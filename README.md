@@ -12,7 +12,7 @@ Static-page management for Dixlase: a hierarchical page tree under a configurabl
 
 - **Hierarchical pages** — Up to three levels (`/page/parent/child`). Children are promoted to top-level when a parent is deleted.
 - **Editors** — GUI / Markdown / HTML, switchable per page.
-- **Storage** — Choose database or file storage per page. A change made to a page's files outside the admin is shown on the edit screen and reaches the site when it is published there, or at once if the settings say so; either way it is recorded in the audit log.
+- **Storage** — Choose database or file storage per page. A change made to a page's files outside the admin is recorded in the audit log and shown on the edit screen, and it reaches the site when it is applied there. A local environment (`APP_ENV=local`) can be set to show the files on the site as soon as they are saved, but the change still waits to be applied.
 - **Per-page custom CSS / JS** — Each page ships its own stylesheet and script.
 - **Revisions** — Snapshots on every save, restorable anytime.
 - **Publish workflow** — Draft / Published / Scheduled.
