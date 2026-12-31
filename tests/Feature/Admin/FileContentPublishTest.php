@@ -175,7 +175,7 @@ class FileContentPublishTest extends TestCase
         $this->actingAs($this->admin, 'member')
             ->post(route('dixlase-pages::admin.pages.publish-file', $page))
             ->assertRedirect(route('dixlase-pages::admin.pages.edit', $page))
-            ->assertSessionHas('success');
+            ->assertSessionHas('success', __('dixlase-pages::admin/pages/edit.publish_file_success'));
 
         $page->refresh();
         $this->assertSame('Edited on disk', $page->getAttributes()['content']);
