@@ -32,6 +32,7 @@
 namespace Plugins\DixlasePages\App\Models;
 
 use App\Contracts\Content\DeclaresScriptCapableParts;
+use App\Contracts\Content\ProvidesFileContentEditLink;
 use App\Contracts\Content\PublishesFileContent;
 use App\Contracts\PluginIntegration\SeoMetaProviderInterface;
 use App\Contracts\Revisionable;
@@ -59,7 +60,7 @@ use Plugins\DixlasePages\App\Services\ScriptAuthoringPolicy;
 /**
  * @property string $lang Source locale of the row's column values.
  */
-class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, PublishesFileContent, Revisionable
+class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, ProvidesFileContentEditLink, PublishesFileContent, Revisionable
 {
     use HasFactory, HasPublishWindow, HasRevisions, SoftDeletes, TranslatableTrait;
 
@@ -717,6 +718,22 @@ class DixlasePagesPage extends Model implements DeclaresScriptCapableParts, Publ
     public function fileContentAuditPrefix(): string
     {
         return 'dixlase_pages.page';
+    }
+
+    /**
+     * The page's title, which the dashboard lists a waiting file change by
+     */
+    public function fileContentLabel(): string
+    {
+        return (string) $this->title;
+    }
+
+    /**
+     * The edit screen, where the file changes are shown and applied
+     */
+    public function fileContentEditUrl(): ?string
+    {
+        return route('dixlase-pages::admin.pages.edit', ['page' => $this->getKey()]);
     }
 
     /**
