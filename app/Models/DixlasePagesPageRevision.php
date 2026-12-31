@@ -51,6 +51,13 @@ class DixlasePagesPageRevision extends Model
 
     public const TYPE_RESTORE_BACKUP = RevisionService::TYPE_RESTORE_BACKUP;
 
+    /**
+     * Saved by dls:pages:page:import. The import's overwrite check reads it:
+     * a page whose latest revision is of another type was saved since, in
+     * the admin or elsewhere.
+     */
+    public const TYPE_IMPORT = 'import';
+
     /** @var list<string> */
     protected $fillable = [
         'page_id',

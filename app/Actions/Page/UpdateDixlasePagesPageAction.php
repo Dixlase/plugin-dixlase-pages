@@ -42,6 +42,7 @@ use App\Services\I18n\SourceLanguageChange;
 use App\Services\RevisionService;
 use Illuminate\Support\Facades\App;
 use Plugins\DixlasePages\App\Models\DixlasePagesPage;
+use Plugins\DixlasePages\App\Models\DixlasePagesPageRevision;
 use Plugins\DixlasePages\App\Services\DixlasePagesPageContentService;
 
 /**
@@ -65,10 +66,17 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
 
     private string $oldSlug;
 
+    /**
+     * @param  string  $revisionType  The type the revision is recorded as: a
+     *                                save in the admin is manual, a file
+     *                                taken in by the import command is
+     *                                {@see DixlasePagesPageRevision::TYPE_IMPORT}
+     */
     public function __construct(
         protected readonly DixlasePagesPage $page,
         protected readonly DixlasePagesPageContentService $contentService,
         protected readonly RevisionService $revisionService,
+        protected readonly string $revisionType = RevisionService::TYPE_MANUAL,
     ) {}
 
     protected function auditAction(): string
@@ -190,11 +198,11 @@ class UpdateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
             }
         }
 
-        // Record revision (manual because it's an explicit save by user)
+        // Record the revision: an explicit save, by the admin or the import.
         // Skipped if there are no changes from the previous revision
         $this->revisionService->record(
             $page->fresh() ?? $page,
-            type: RevisionService::TYPE_MANUAL,
+            type: $this->revisionType,
             userId: $actor->getActorId(),
         );
 

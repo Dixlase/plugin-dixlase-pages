@@ -40,6 +40,7 @@ use App\Enums\ContentStorageType;
 use App\Services\Content\FileContentPublisher;
 use App\Services\RevisionService;
 use Plugins\DixlasePages\App\Models\DixlasePagesPage;
+use Plugins\DixlasePages\App\Models\DixlasePagesPageRevision;
 use Plugins\DixlasePages\App\Services\DixlasePagesPageContentService;
 
 /**
@@ -48,9 +49,16 @@ use Plugins\DixlasePages\App\Services\DixlasePagesPageContentService;
  */
 class CreateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
 {
+    /**
+     * @param  string  $revisionType  The type the first revision is recorded
+     *                                as: a save in the admin is manual, a
+     *                                file taken in by the import command is
+     *                                {@see DixlasePagesPageRevision::TYPE_IMPORT}
+     */
     public function __construct(
         protected readonly DixlasePagesPageContentService $contentService,
         protected readonly RevisionService $revisionService,
+        protected readonly string $revisionType = RevisionService::TYPE_MANUAL,
     ) {}
 
     protected function auditAction(): string
@@ -114,10 +122,10 @@ class CreateDixlasePagesPageAction extends AbstractDixlasePagesPageAction
         // The admin wrote the files and the published copy together.
         app(FileContentPublisher::class)->markSaved($page);
 
-        // Record revision (manual because it's an explicit save by user)
+        // Record the revision: an explicit save, by the admin or the import
         $this->revisionService->record(
             $page->fresh() ?? $page,
-            type: RevisionService::TYPE_MANUAL,
+            type: $this->revisionType,
             userId: $actor->getActorId(),
         );
 
