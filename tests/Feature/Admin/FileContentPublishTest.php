@@ -33,6 +33,7 @@ namespace Plugins\DixlasePages\Tests\Feature\Admin;
 
 use App\Enums\ContentPublishMode;
 use App\Enums\MemberRole;
+use App\Enums\MemberStatus;
 use App\Models\AuditLog;
 use App\Models\Member;
 use App\Models\SiteSetting;
@@ -111,7 +112,16 @@ class FileContentPublishTest extends TestCase
         $this->app['view']->addNamespace('layouts', base_path('resources/views/layouts'));
         $this->app['view']->addNamespace('themes', __DIR__.'/../../stubs/theme');
 
-        $this->admin = Member::factory()->create(['role' => MemberRole::ADMIN]);
+        // The dashboard sits behind core's `member.active` and `verified`
+        // middleware. Pin what they check rather than rely on the factory's
+        // defaults: another extension loaded alongside this one may replace
+        // factory resolution with a member factory that leaves the e-mail
+        // unverified and picks the status at random.
+        $this->admin = Member::factory()->create([
+            'role' => MemberRole::ADMIN,
+            'status' => MemberStatus::Active,
+            'email_verified_at' => now(),
+        ]);
     }
 
     protected function tearDown(): void
